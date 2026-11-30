@@ -1,0 +1,37 @@
+# SIE Compass
+
+A self-contained FINRA SIE exam prep app in a single `index.html` file. It has no build step and no server, and it needs no account. Progress is saved in the browser's `localStorage`. You can export or import it from the Analytics page.
+
+## What's inside
+
+- **29 lessons** in 13 modules, weighted to the official SIE content outline: Capital Markets 16%, Products & Risk 44%, Trading & Accounts 31%, Regulatory Framework 9%.
+- **538 original practice questions.** Each answer choice has its own rationale, and correct answers are spread evenly across A–D.
+- **Five full-length 75-question mock exams** that share no questions with each other, plus unlimited randomized forms. Mocks have a question map, flags, answer strike-out, and keyboard shortcuts. They auto-save, so you can pause and resume them.
+- **Chapter quizzes** that draw a fresh sample from each chapter's question pool on every attempt.
+- **Spaced-repetition flashcards and a glossary**, both built from 207 terms.
+- **Other tools:** formulas, calculators, a study planner with a test-date countdown, analytics, an offline study assistant, and read-aloud.
+- **Rule watch:** the 2026 FINRA and tax-law changes, with a dedicated practice drill.
+
+## Rule audit (November 30, 2026)
+
+| Topic | Current rule | Source |
+|---|---|---|
+| SIE format | 75 scored + 5 pretest = 80 questions, 105 minutes, 70 to pass | FINRA SIE page |
+| Gift limit (Rule 3220) | $300 per person per year, effective March 30, 2026 | Regulatory Notice 26-05 |
+| Day trading | Pattern day trader rules and the $25,000 minimum replaced by intraday margin standards, effective June 4, 2026 | Regulatory Notice 26-10 |
+| Retake waits | 15 days (1st/2nd failure) and 60 days (3rd+ within 2 years), from January 19, 2027 | Regulatory Notice 26-18 |
+| Outside activities | Rules 3270/3280 apply until new Rule 3290 takes effect on October 25, 2027 | Regulatory Notice 26-20 |
+| 2026 limits | IRA $7,500 (+$1,100 catch-up); 529 K-12 up to $20,000 per year; ABLE onset before age 46 | IRS / SECURE 2.0 / 2025 tax law |
+
+Recheck these against FINRA's site before each exam season.
+
+## Editing content
+
+All content lives in `index.html`, in the `<script>` block:
+
+- `modules` / `lessonDepth` / `lessonLabs` hold the lessons.
+- `glossaryData` holds the glossary entries. Flashcards are generated from it.
+- `questions` holds the 75-question official-weight bank used by the diagnostic. Keep its 12/33/23/7 domain split.
+- `extraBank`, `chapterPoolQuestions` and `expansionQuestions` hold the practice bank. `C(id, lessonId, topic, difficulty, stem, choices, correct, reasons, takeaway)` tags a question to a chapter.
+- `balanceAnswerKey()` shuffles where the correct answer appears, so you can write questions with the answer in any position. If you change answer positions in a way that would break saved answers, bump `BANK_VERSION`.
+- `RULE_UPDATES` holds the "What changed" cards on the home page.
