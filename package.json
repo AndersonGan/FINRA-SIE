@@ -1,0 +1,8 @@
+{
+  "name": "sie-compass",
+  "private": true,
+  "description": "SIE Compass study site. index.html is the whole app; api/tutor.mjs is the optional AI tutor function.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0"
+  }
+}

@@ -612,6 +612,36 @@
     .as-form { display:flex; gap:8px; padding:11px 15px 14px; border-top:1px solid var(--line); }
     .as-form input { flex:1; min-width:0; padding:11px 13px; border:1px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink); font-size:14px; }
     .as-foot { padding:0 15px 12px; font-size:10.5px; color:var(--muted); text-align:center; }
+    .as-head-tools { display:flex; gap:6px; align-items:center; }
+    .as-head .as-mode, .as-mode { display:inline-flex; align-items:center; gap:5px; font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; padding:3px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); background:var(--paper); margin-top:5px; }
+    .as-mode i { width:7px; height:7px; border-radius:50%; background:var(--muted); }
+    .as-mode.ai { color:var(--green); border-color:var(--green); }
+    .as-mode.ai i { background:var(--green); }
+    .as-bubble h4 { margin:10px 0 5px; font-size:13.5px; }
+    .as-bubble ol { margin:4px 0 8px; padding-left:20px; }
+    .as-bubble code { font-size:12px; background:var(--paper); border:1px solid var(--line); border-radius:5px; padding:0 4px; }
+    .as-typing { display:inline-flex; gap:4px; padding:4px 0; }
+    .as-typing i { width:6px; height:6px; border-radius:50%; background:var(--muted); animation:asDot 1s infinite ease-in-out; }
+    .as-typing i:nth-child(2) { animation-delay:.15s; } .as-typing i:nth-child(3) { animation-delay:.3s; }
+    @keyframes asDot { 0%,80%,100% { opacity:.25; transform:translateY(0); } 40% { opacity:1; transform:translateY(-3px); } }
+    .as-ctx { font-size:11.5px; color:var(--muted); margin:0 0 4px; max-width:85%; text-align:right; }
+    .as-note { font-size:11.5px; color:var(--muted); margin-top:8px; }
+    .as-pass { display:flex; gap:6px; margin-top:8px; }
+    .as-pass input { flex:1; min-width:0; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); font-size:13px; }
+    .tutor-ask-btn { margin-top:12px; }
+    .as-started .as-suggest { display:none; }
+    @media (max-width:520px) { body.as-open .as-launcher { display:none; } }
+    .weak-card { padding:22px; }
+    .weak-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+    .weak-head > div { flex:1 1 320px; min-width:0; }
+    .weak-head h2 { margin:6px 0 6px; }
+    .weak-list { display:grid; gap:12px; margin-top:16px; }
+    .weak-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px; align-items:center; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--surface-2); }
+    .weak-info h3 { margin:7px 0 8px; font-size:16px; }
+    .weak-info p { font-size:12.5px; margin-top:7px; }
+    .weak-actions { display:flex; gap:7px; flex-wrap:wrap; justify-content:flex-end; }
+    .weak-strong { font-size:12.5px; color:var(--muted); margin-top:12px; }
+    @media (max-width:640px) { .weak-row { grid-template-columns:1fr; } .weak-actions { justify-content:flex-start; } .weak-card { padding:16px; } }
     @media (max-width:520px) {
       .as-panel { right:10px; left:10px; width:auto; bottom:calc(84px + env(safe-area-inset-bottom)); height:calc(100vh - 164px - env(safe-area-inset-bottom)); }
       .as-launcher { right:14px; bottom:calc(88px + env(safe-area-inset-bottom)); }
@@ -902,23 +932,24 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <dialog id="dialog"><div class="dialog-body" id="dialogBody"></div></dialog>
   <button id="asLauncher" class="as-launcher" data-action="as-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="asPanel" aria-label="Open the study assistant"><span class="as-dot"></span>Ask</button>
-  <section id="asPanel" class="as-panel" hidden aria-label="Offline study assistant">
+  <section id="asPanel" class="as-panel" hidden aria-label="Study tutor">
     <header class="as-head">
-      <div><strong>Study assistant</strong><span>Offline &middot; answers cite your course content</span></div>
-      <button class="icon-btn" data-action="as-toggle" aria-label="Close assistant" title="Close">&times;</button>
+      <div><strong>Study tutor</strong><span id="asSub">Knows your progress &middot; answers from your course</span><span class="as-mode" id="asMode"><i></i>Offline</span></div>
+      <div class="as-head-tools"><button class="soft-btn" type="button" data-action="as-new" title="Start a new conversation" style="padding:7px 10px;font-size:12px">New chat</button><button class="icon-btn" data-action="as-toggle" aria-label="Close tutor" title="Close">&times;</button></div>
     </header>
     <div class="as-log" id="asLog"></div>
     <div class="as-suggest">
       <button class="chip" type="button" data-action="as-chip" data-q="What is a debenture?">Debenture</button>
       <button class="chip" type="button" data-action="as-chip" data-q="GO bond vs revenue bond">GO vs revenue</button>
       <button class="chip" type="button" data-action="as-chip" data-q="Current yield on a 6% bond at 120">Yield math</button>
-      <button class="chip" type="button" data-action="as-chip" data-q="Quiz me on options">Quiz me</button>
+      <button class="chip" type="button" data-action="as-chip" data-q="Quiz me on my weak spots">Quiz my weak spots</button>
+      <button class="chip" type="button" data-action="as-chip" data-q="Explain my last miss">My last miss</button>
     </div>
     <form class="as-form" id="asForm">
-      <input id="asInput" type="text" placeholder="Ask about any term, rule or calculation&hellip;" autocomplete="off" aria-label="Ask the study assistant">
+      <input id="asInput" type="text" placeholder="Ask anything about the SIE&hellip;" autocomplete="off" aria-label="Ask the study tutor" maxlength="1500">
       <button class="primary-btn" type="submit">Ask</button>
     </form>
-    <div class="as-foot">No internet, no AI service &mdash; searches only this page&rsquo;s content.</div>
+    <div class="as-foot" id="asFoot">Offline answers search only this page&rsquo;s content.</div>
   </section>
   <div id="ttsPlayer" class="tts-player" hidden role="region" aria-label="Read-along player">
     <div class="tts-player-top"><div class="tts-title-block"><span class="tts-kicker">Read-along</span><strong id="ttsLabel">Reading</strong></div><span class="tts-live"><i class="tts-live-dot" aria-hidden="true"></i><span id="ttsCount"></span></span></div>
@@ -3792,7 +3823,7 @@
     };
 
     const STORAGE_KEY='sie-compass-state-v1';
-    const defaultState={theme:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light',completedLessons:[],quizHistory:[],missedIds:[],reviewMeta:{},cardRatings:{},plan:'standard',completedTasks:[],lastLesson:'l1',timeSeconds:0,lastExam:null,diagnosticScore:null,srs:{},examHistory:[],ttsRate:.96,ttsVoice:'profile:maya',quizDraft:null,lessonMastery:{},examDraft:null,examDate:'',bankVersion:BANK_VERSION};
+    const defaultState={theme:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light',completedLessons:[],quizHistory:[],missedIds:[],reviewMeta:{},cardRatings:{},plan:'standard',completedTasks:[],lastLesson:'l1',timeSeconds:0,lastExam:null,diagnosticScore:null,srs:{},examHistory:[],ttsRate:.96,ttsVoice:'profile:maya',quizDraft:null,lessonMastery:{},examDraft:null,examDate:'',tutor:{log:[],asked:{}},bankVersion:BANK_VERSION};
     function migrateState(st){
       // Answer choices were rebalanced in bank v2, so saved index-based answers from older versions are stale.
       if(st.bankVersion!==BANK_VERSION){st.quizDraft=null;st.examDraft=null;if(st.lastExam&&st.lastExam.order){delete st.lastExam.order;delete st.lastExam.answers;}st.bankVersion=BANK_VERSION;}
@@ -3843,13 +3874,13 @@
     const letters=['A','B','C','D'];
     function serializeQuiz(session=activeQuiz){
       if(!session)return null;
-      return {kind:session.kind,domain:session.domain,questionIds:session.questions.map(q=>q.id),orders:ordersOf(session.questions),index:session.index,answers:{...session.answers},remaining:session.remaining,timed:session.timed,started:session.started,lessonId:session.lessonId||null,moduleId:session.moduleId||null,struck:session.struck||{}};
+      return {kind:session.kind,domain:session.domain,questionIds:session.questions.map(q=>q.id),orders:ordersOf(session.questions),index:session.index,answers:{...session.answers},remaining:session.remaining,timed:session.timed,started:session.started,lessonId:session.lessonId||null,moduleId:session.moduleId||null,weakLesson:session.weakLesson||null,struck:session.struck||{}};
     }
     function persistQuizDraft(){state.quizDraft=serializeQuiz();save();}
     function restoreQuizDraft(){
       const d=state.quizDraft;if(!d||!Array.isArray(d.questionIds))return null;
       const questions=presentSet(d.questionIds.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean),d.orders||{},d.answers||{});if(!questions.length)return null;
-      return {kind:d.kind||'quiz',domain:d.domain||'mixed',questions,index:clamp(Number(d.index)||0,0,questions.length-1),answers:d.answers&&typeof d.answers==='object'?{...d.answers}:{},remaining:Math.max(0,Number(d.remaining)||questions.length*60),timed:Boolean(d.timed),started:Number(d.started)||Date.now(),lessonId:d.lessonId||null,moduleId:d.moduleId||null,struck:keptStruck(d)};
+      return {kind:d.kind||'quiz',domain:d.domain||'mixed',questions,index:clamp(Number(d.index)||0,0,questions.length-1),answers:d.answers&&typeof d.answers==='object'?{...d.answers}:{},remaining:Math.max(0,Number(d.remaining)||questions.length*60),timed:Boolean(d.timed),started:Number(d.started)||Date.now(),lessonId:d.lessonId||null,moduleId:d.moduleId||null,weakLesson:d.weakLesson||null,struck:keptStruck(d)};
     }
     function creditTime(){const now=Date.now();state.timeSeconds+=Math.max(0,Math.round((now-sessionMark)/1000));sessionMark=now;}
     function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));updateChrome();}
@@ -3900,6 +3931,80 @@
     function weakDomain(){
       const attempted=Object.keys(DOMAINS).map(id=>({id,...domainResults(id)})).filter(x=>x.total);
       return attempted.length?attempted.sort((a,b)=>a.accuracy-b.accuracy)[0].id:'d2';
+    }
+    // ---- Learner memory: every answer feeds a per-chapter mastery estimate ----
+    // Each question belongs to one chapter. Questions not mapped to a lesson quiz are matched once,
+    // at first use, to the chapter in the same domain whose text shares the most distinctive words.
+    let _skillMap=null;
+    function skillMap(){
+      if(_skillMap)return _skillMap;
+      const m={},lw={},df={};
+      allLessons.forEach(l=>lessonPoolIds(l).forEach(id=>{if(!m[id])m[id]=l.id;}));
+      allLessons.forEach(l=>{const d=lessonDepth[l.id]||{};
+        const w=asDocTokens([l.title,l.title,l.summary,(l.concepts||[]).map(c=>c.split('|')[0]).join(' '),(d.sections||[]).map(s=>s.h).join(' ')].join(' '));
+        lw[l.id]=w;w.forEach(t=>{df[t]=(df[t]||0)+1;});});
+      practiceQuestions.forEach(q=>{
+        if(m[q.id])return;
+        const qw=asQueryTokens(q.topic+' '+q.topic+' '+q.stem+' '+q.choices[q.correct]+' '+(q.takeaway||''));
+        let best=null,bs=0;
+        allLessons.forEach(l=>{if(l.domain!==q.domain)return;let s=0;qw.forEach(t=>{if(lw[l.id].has(t))s+=Math.log(1+allLessons.length/df[t]);});if(s>bs){bs=s;best=l.id;}});
+        m[q.id]=best||(allLessons.find(l=>l.domain===q.domain)||allLessons[0]).id;
+      });
+      return _skillMap=m;
+    }
+    const skillOf=id=>skillMap()[id]||null;
+    const MEM_HALF_LIFE=10*86400000; // an answer's weight halves every 10 days, so recent work counts most
+    let _learnerCache=null;
+    function learnerModel(){
+      const h=state.quizHistory,key=h.length+'|'+(h.length?h[h.length-1].date:'')+'|'+state.missedIds.length;
+      if(_learnerCache&&_learnerCache.key===key)return _learnerCache;
+      const now=Date.now(),per={},ft=firstTryStats(),prior=ft.total>=10?ft.correct/ft.total:.7;
+      allLessons.forEach(l=>{per[l.id]={id:l.id,lesson:l,w:0,c:0,n:0,misses:0,lastMiss:0,recent:[]};});
+      h.forEach(s=>{const t=Date.parse(s.date)||now,wt=Math.pow(.5,Math.max(0,now-t)/MEM_HALF_LIFE);
+        (s.results||[]).forEach(r=>{if(r.skipped)return;const p=per[skillOf(r.id)];if(!p)return;
+          p.w+=wt;p.n++;if(r.correct)p.c+=wt;else{p.misses++;p.lastMiss=Math.max(p.lastMiss,t);}
+          p.recent.push(r.correct?1:0);});});
+      const due=new Set(dueReviewIds());
+      Object.values(per).forEach(p=>{
+        p.mastery=(p.c+prior*2)/(p.w+2);
+        p.due=state.missedIds.filter(id=>skillOf(id)===p.id&&due.has(id)).length;
+        p.queued=state.missedIds.filter(id=>skillOf(id)===p.id).length;
+        p.recent=p.recent.slice(-8);
+        // Weakness grows with low mastery and with how much evidence backs it up.
+        p.weak=(1-p.mastery)*(p.w/(p.w+1.5))+.04*p.due;
+      });
+      return _learnerCache={key,per,prior};
+    }
+    // The chapters that most need work: enough evidence and mastery under 80%.
+    function weakSpots(n=3){
+      return Object.values(learnerModel().per).filter(p=>p.n>=2&&p.mastery<.8&&p.misses>0).sort((a,b)=>b.weak-a.weak).slice(0,n);
+    }
+    function strongSpots(n=3){
+      return Object.values(learnerModel().per).filter(p=>p.n>=3&&p.mastery>=.8).sort((a,b)=>b.mastery-a.mastery).slice(0,n);
+    }
+    // Smart mix: weighted sampling that pulls weak chapters, due misses and tutor topics forward
+    // without turning every set into review. With no history every question weighs the same.
+    function smartWeight(q,ctx){
+      const p=ctx.per[skillOf(q.id)];let w=1;
+      if(p&&p.w>0)w*=1+4*Math.pow(1-p.mastery,2)*(p.w/(p.w+1.5));
+      if(ctx.due.has(q.id))w*=4;else if(ctx.queued.has(q.id))w*=1.6;
+      const seen=ctx.seen.get(q.id);
+      if(!seen)w*=1.25;else if(seen.correct&&!ctx.queued.has(q.id))w*=.45;
+      const asked=ctx.asked[skillOf(q.id)]||0;if(asked)w*=1+Math.min(.5,asked*.1);
+      return w;
+    }
+    function smartPick(pool,count){
+      const m=learnerModel(),ctx={per:m.per,due:new Set(dueReviewIds()),queued:new Set(state.missedIds),seen:seenIds(),asked:(state.tutor&&state.tutor.asked)||{}};
+      const keyed=pool.map(q=>({q,k:Math.pow(Math.random(),1/smartWeight(q,ctx))})).sort((a,b)=>b.k-a.k).map(x=>x.q);
+      // Keep at least half the set outside the review queue so new material still flows in.
+      const cap=Math.ceil(count/2),out=[],held=[];let fromQueue=0;
+      for(const q of keyed){if(out.length>=count)break;if(ctx.queued.has(q.id)){if(fromQueue>=cap){held.push(q);continue;}fromQueue++;}out.push(q);}
+      for(const q of held){if(out.length>=count)break;out.push(q);}
+      return shuffle(out);
+    }
+    function weakDrillIds(lessonId,count=10){
+      const pool=practicePool().filter(q=>skillOf(q.id)===lessonId);
+      return smartPick(pool,Math.min(count,pool.length)).map(q=>q.id);
     }
     function nextLesson(){return allLessons.find(l=>!state.completedLessons.includes(l.id))||null;}
     function masteryForDomain(domain){const ls=allLessons.filter(l=>l.domain===domain);return percent(ls.filter(l=>state.completedLessons.includes(l.id)).length,ls.length);}
@@ -4045,12 +4150,13 @@
       const r=readiness(),rm=readinessModel(),next=nextLesson();$('#topEyebrow').textContent='SIE study system';$('#topTitle').textContent='Build exam confidence, one decision at a time.';
       $('#main').innerHTML=`
         <section class="hero">
-          <div><div class="eyebrow">FINRA SIE · focused preparation</div><h1>Know the rule. See the trap. Make the call.</h1><p>A complete, offline study system: ${allLessons.length} long-form lessons with case-based mastery labs, ${practiceQuestions.length} original practice questions, module and domain benchmarks, spaced-repetition cards, a searchable glossary, calculators and ${MOCK_FORMS} full-length 75-question mock exams plus unlimited randomized forms.</p>
+          <div><div class="eyebrow">FINRA SIE · focused preparation</div><h1>Know the rule. See the trap. Make the call.</h1><p>A complete, offline study system: ${allLessons.length} long-form lessons with case-based mastery labs, ${practiceQuestions.length} original practice questions, module and domain benchmarks, spaced-repetition cards, a searchable glossary, calculators and ${MOCK_FORMS} full-length 80-question mock exams plus unlimited randomized forms.</p>
             <div class="hero-actions">${next?`<button class="primary-btn" data-action="open-lesson" data-id="${next.id}">${state.completedLessons.length?'Resume studying':'Start the course'} →</button>`:`<button class="primary-btn" data-view="review">Course complete · review misses →</button>`}<button class="soft-btn" data-view="planner">Choose a study plan</button></div>
             <div class="hero-note"><span>75 scored questions</span><span>105 minutes</span><span>70 scaled passing score</span><span>5 unidentified pretest items (80 presented)</span>${state.examDate?`<span>${esc(examCountdownText())}</span>`:''}</div>
           </div>
           <aside class="readiness-card"><div class="label">Projected score</div>${rm.score==null?`<div class="score-ring" style="--score:0"><span>—<small>No data yet</small></span></div><p class="ready-note">Answer ${rm.needed} more question${rm.needed===1?'':'s'} to see your projection.</p><button class="primary-btn ready-cta" data-action="start-diagnostic">Take the 12-question diagnostic →</button>`:`<div class="score-ring" style="--score:${rm.score}"><span>${rm.score}%<small>${rm.low}–${rm.high}% range</small></span></div><p class="ready-note">${esc(readinessLabel())} · 70 to pass</p>`}<div class="mini-metrics"><div><strong>${completion()}%</strong><span>Course</span></div><div><strong>${dueReviewIds().length}</strong><span>Review due</span></div><div><strong>${seenCount()}</strong><span>Qs seen</span></div></div></aside>
         </section>
+        ${weakSpotsHTML('home')}
         <section class="section"><div class="section-title"><div><div class="eyebrow">Official blueprint</div><h2>Study in the proportions the exam uses</h2><p>Products and risks receives the most teaching and practice because it represents 44% of scored questions.</p></div></div><div class="grid grid-4">${weightCards(false)}</div></section>
         <section class="section rule-watch"><div class="section-title"><div><div class="eyebrow">Rule watch · audited ${esc(RULE_AUDIT_DATE)}</div><h2>What changed for 2026—and what older prep books get wrong</h2><p>The exam follows FINRA’s current rules. These updates are built into the lessons, glossary and question bank.</p></div><button class="primary-btn" data-action="drill-2026">Drill the updates →</button></div>
           <div class="grid grid-3">${RULE_UPDATES.map(u=>`<article class="card rule-card"><div class="rule-when">${esc(u.when)}</div><h3>${esc(u.title)}</h3><p>${esc(u.text)}</p>${u.lesson?`<button class="pill" data-action="open-lesson" data-id="${u.lesson}">Study it →</button>`:''}</article>`).join('')}</div></section>
@@ -4143,12 +4249,13 @@
     function quizPool(domain='mixed',difficulty='all'){
       return practicePool().filter(q=>(domain==='mixed'||q.domain===domain)&&(difficulty==='all'||q.difficulty===difficulty));
     }
-    function startQuiz({domain='mixed',difficulty='all',timed=false,count=10,kind='quiz',ids=null,lessonId=null,moduleId=null,unseen=false}={}){
+    function startQuiz({domain='mixed',difficulty='all',timed=false,count=10,kind='quiz',ids=null,lessonId=null,moduleId=null,unseen=false,smart=false,weakLesson=null}={}){
       let pool=ids?practicePool().filter(q=>ids.includes(q.id)):quizPool(domain,difficulty);
       if(kind==='diagnostic') pool=[...shuffle(qD1.filter(isOpenQuestion)).slice(0,2),...shuffle(qD2.filter(isOpenQuestion)).slice(0,5),...shuffle(qD3.filter(isOpenQuestion)).slice(0,4),...shuffle(qD4.filter(isOpenQuestion)).slice(0,1)];
       if(unseen){const f=seenIds();pool=pool.filter(q=>!f.has(q.id));if(!pool.length)return toast('You have already seen every question in that pool');}
       if(!pool.length)return toast('No questions match those filters');
-      activeQuiz={kind,domain,questions:presentSet(shuffle(pool).slice(0,Math.min(count,pool.length))),index:0,answers:{},remaining:Math.min(count,pool.length)*60,timed,started:Date.now(),lessonId,moduleId};
+      const picked=smart?smartPick(pool,Math.min(count,pool.length)):shuffle(pool).slice(0,Math.min(count,pool.length));
+      activeQuiz={kind,domain,questions:presentSet(picked),index:0,answers:{},remaining:picked.length*60,timed,started:Date.now(),lessonId,moduleId,weakLesson};
       view='quiz';state.quizDraft=serializeQuiz(activeQuiz);save();history.replaceState(null,'','#quiz');render();$('#main').focus({preventScroll:true});if(timed)setCountdown('quiz');
     }
     function quizAnswerMarkup(q,chosen){
@@ -4177,19 +4284,19 @@
         const draft=restoreQuizDraft();
         if(state.quizDraft&&!draft){state.quizDraft=null;save();}
         const resume=draft?`<article class="card resume-card"><span class="tag gold">Saved set</span><h2 style="margin-top:10px">Continue question ${draft.index+1} of ${draft.questions.length}</h2><p>${Object.keys(draft.answers).length} answered${draft.timed?` · ${formatClock(draft.remaining)} remaining`:''}. Your place is stored on this device.</p><div class="resume-meta">${draft.lessonId?'Lesson mastery check':draft.moduleId?'Module checkpoint':draft.kind==='diagnostic'?'Diagnostic assessment':'Practice set'}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="primary-btn" data-action="resume-quiz">Resume saved set →</button><button class="soft-btn" data-action="discard-quiz">Discard saved set</button></div></article>`:'';
-        $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Quiz mode · ${practiceQuestions.length} original questions · ${practicePool().filter(q=>!seenIds().has(q.id)).length} you haven't seen</div><h1>Targeted practice with full rationales.</h1><p>Build anything from a 10-question concept check to a 50-question endurance drill. Every answer choice is explained, and misses automatically enter your review queue. The pool includes 100 fresh, chapter-grounded questions; every new set is shuffled.</p></div><button class="soft-btn" data-action="start-diagnostic">Take 12-question diagnostic</button></div>${resume}
-          <article class="card setup-card"><h2>Build a custom practice set</h2><p>Select a domain, difficulty and length. Mixed sets interleave concepts; focused sets isolate a weak area. Every start draws a fresh randomized set from the matching pool.</p><div class="control-grid"><div class="field"><label for="quizDomain">Domain</label><select id="quizDomain"><option value="mixed">Mixed comprehensive pool</option>${Object.entries(DOMAINS).map(([id,d])=>`<option value="${id}">${esc(d.short)} (${d.weight}%)</option>`).join('')}</select></div><div class="field"><label for="quizDifficulty">Difficulty</label><select id="quizDifficulty"><option value="all">All difficulties</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div><div class="field"><label for="quizSource">Which questions</label><select id="quizSource"><option value="all">Any question</option><option value="unseen">Only ones I haven't seen</option></select></div><div class="field"><label for="quizCount">Questions</label><select id="quizCount"><option value="10">10 · concept check</option><option value="20" selected>20 · focused drill</option><option value="30">30 · exam sprint</option><option value="50">50 · endurance set</option></select></div></div><div class="toggle-row"><div><strong id="quizTimedLabel">Timed mode</strong><p style="font-size:12px">One minute per question. Explanations appear after each answer and the timer keeps running, so use this for pacing only after you know the content.</p></div><label class="switch"><input id="quizTimed" type="checkbox" aria-labelledby="quizTimedLabel"><span class="slider"></span></label></div><button class="primary-btn" style="margin-top:17px" data-action="start-custom-quiz">Start selected set →</button></article>
+        $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Quiz mode · ${practiceQuestions.length} original questions · ${practicePool().filter(q=>!seenIds().has(q.id)).length} you haven't seen</div><h1>Targeted practice with full rationales.</h1><p>Build anything from a 10-question concept check to a 50-question endurance drill. Every answer choice is explained, and misses automatically enter your review queue. Smart mix, the default, remembers what you’ve missed: chapters you struggle with and misses that are due come up more often, while new material keeps flowing in.</p></div><button class="soft-btn" data-action="start-diagnostic">Take 12-question diagnostic</button></div>${resume}
+          <article class="card setup-card"><h2>Build a custom practice set</h2><p>Select a domain, difficulty and length. Mixed sets interleave concepts; focused sets isolate a weak area. Every start draws a fresh randomized set from the matching pool.</p><div class="control-grid"><div class="field"><label for="quizDomain">Domain</label><select id="quizDomain"><option value="mixed">Mixed comprehensive pool</option>${Object.entries(DOMAINS).map(([id,d])=>`<option value="${id}">${esc(d.short)} (${d.weight}%)</option>`).join('')}</select></div><div class="field"><label for="quizDifficulty">Difficulty</label><select id="quizDifficulty"><option value="all">All difficulties</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div><div class="field"><label for="quizSource">Which questions</label><select id="quizSource"><option value="smart" selected>Smart mix · weighted to my weak spots</option><option value="all">Any question, evenly</option><option value="unseen">Only ones I haven't seen</option></select></div><div class="field"><label for="quizCount">Questions</label><select id="quizCount"><option value="10">10 · concept check</option><option value="20" selected>20 · focused drill</option><option value="30">30 · exam sprint</option><option value="50">50 · endurance set</option></select></div></div><div class="toggle-row"><div><strong id="quizTimedLabel">Timed mode</strong><p style="font-size:12px">One minute per question. Explanations appear after each answer and the timer keeps running, so use this for pacing only after you know the content.</p></div><label class="switch"><input id="quizTimed" type="checkbox" aria-labelledby="quizTimedLabel"><span class="slider"></span></label></div><button class="primary-btn" style="margin-top:17px" data-action="start-custom-quiz">Start selected set →</button></article>
           <section class="quiz-presets" aria-label="Practice presets"><button class="quiz-preset" data-action="preset-quiz" data-count="10"><span class="tag green">Untimed</span><strong>Concept check</strong><span>10 mixed questions for a fast retrieval session.</span></button><button class="quiz-preset" data-action="preset-quiz" data-count="20"><span class="tag">Untimed</span><strong>Application drill</strong><span>20 mixed questions with time to study every rationale.</span></button><button class="quiz-preset" data-action="preset-quiz" data-count="30" data-timed="true"><span class="tag gold">Timed</span><strong>Exam sprint</strong><span>30 questions in 30 minutes to build decision speed.</span></button><button class="quiz-preset" data-action="preset-quiz" data-count="50" data-timed="true"><span class="tag coral">Timed</span><strong>Endurance set</strong><span>50 questions in 50 minutes before a full mock.</span></button></section>
           <section class="section"><div class="section-title"><div><h2>Official-weight domain benchmarks</h2><p>Each benchmark uses the same scored-question count as that domain on the 75-question SIE blueprint.</p></div></div><div class="grid grid-4">${Object.entries(DOMAINS).map(([id,d])=>{const s=domainResults(id);return `<article class="card"><span class="tag" style="color:${d.color}">${d.weight}% domain</span><h3 style="margin-top:12px">${esc(d.short)}</h3><p>${s.total?`${s.accuracy}% across ${s.total} answers`:'No practice evidence yet'}</p><div class="benchmark-meta">Benchmark length: ${d.count} questions</div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:14px"><button class="primary-btn" data-action="domain-benchmark" data-domain="${id}" data-count="${d.count}">Run benchmark</button><button class="soft-btn" data-action="start-domain-quiz" data-domain="${id}">Quick 10</button></div></article>`}).join('')}</div></section>${sourceNote()}`;return;
       }
       const s=activeQuiz,q=s.questions[s.index],answered=Object.keys(s.answers).length,originLesson=s.lessonId?allLessons.find(l=>l.id===s.lessonId):null;
-      const kindLabel={diagnostic:'Diagnostic',lesson:'Mastery check',module:'Module checkpoint',benchmark:'Domain benchmark',review:'Smart review',quiz:'Practice'}[s.kind]||'Practice';
+      const kindLabel={diagnostic:'Diagnostic',lesson:'Mastery check',module:'Module checkpoint',benchmark:'Domain benchmark',review:'Smart review',weak:'Weak-spot drill',quiz:'Practice'}[s.kind]||'Practice';
       const scopeNotice=originLesson?`<div class="quiz-scope" role="status"><span class="quiz-scope-icon">✓</span><div><strong>Chapter ${allLessons.findIndex(l=>l.id===originLesson.id)+1} only: ${esc(originLesson.title)}</strong><span>Every question in this mastery check is explicitly mapped to this chapter.</span></div></div>`:'';
       const hasAnswer=s.answers[q.id]!==undefined,nextLabel=s.index===s.questions.length-1?'Finish set':'Next question';
       $('#main').innerHTML=`<div class="quiz-shell quiz-session"><div class="quiz-top"><div class="quiz-progress"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>${kindLabel} · question ${s.index+1} of ${s.questions.length}</span><span>${answered} answered</span></div><div class="bar" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="${s.questions.length}" aria-valuenow="${s.index+1}"><span style="width:${percent(s.index+1,s.questions.length)}%"></span></div></div>${s.timed?`<div class="timer" id="timer" role="timer" aria-label="Time remaining">${formatClock(s.remaining)}</div>`:''}</div>${scopeNotice}${quizQuestionMarkup(s)}<div class="quiz-actions quiz-action-dock" role="region" aria-label="Quiz navigation"><button class="soft-btn" data-action="exit-quiz">Save &amp; exit</button><span class="quiz-dock-status">${hasAnswer?'<strong>Answer recorded</strong>Enter also continues':'<strong>Choose an answer</strong>Use keys 1–4'}</span><button class="primary-btn" data-action="next-quiz" ${hasAnswer?'':'disabled'}>${nextLabel} →</button></div></div>`;
     }
     function recordResults(session,kind){
-      const results=session.questions.map(q=>{const a=session.answers[q.id];return {id:q.id,domain:q.domain,topic:q.topic,correct:a===q.correct,...(a===undefined?{skipped:true}:{})};});
+      const results=session.questions.map(q=>{const a=session.answers[q.id];return {id:q.id,domain:q.domain,topic:q.topic,correct:a===q.correct,...(a===undefined?{skipped:true}:a!==q.correct?{pick:Array.isArray(q.order)?q.order[a]:a}:{})};});
       const correct=results.filter(r=>r.correct).length;
       state.quizHistory.push({date:new Date().toISOString(),kind,score:correct,total:results.length,results,lessonId:session.lessonId||null,moduleId:session.moduleId||null});
       results.forEach(r=>r.correct?markReviewCorrect(r.id):markMissed(r.id));
@@ -4234,7 +4341,18 @@
       if(!missed.length){$('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Smart review</div><h1>No questions are waiting.</h1><p>Take the diagnostic or a domain quiz. Every miss will enter this queue with full explanations.</p></div><button class="primary-btn" data-action="start-diagnostic">Start diagnostic →</button></div><div class="card empty"><div class="empty-icon">↻</div><h2>Your queue builds from evidence</h2><p>${rule}</p></div>${highYieldSheets()}`;return;}
       const due=missed.filter(isDue),later=missed.length-due.length,tomorrow=new Date(now+86400000).toDateString();
       const when=q=>{const m=reviewMetaFor(q.id);if(m.due<=now)return m.streak?'<span class="tag green">1 of 2 right · due now</span>':'<span class="tag coral">Due now</span>';return `<span class="tag">1 of 2 right · back ${new Date(m.due).toDateString()===tomorrow?'tomorrow':esc(new Date(m.due).toLocaleDateString())}</span>`;};
-      $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Smart review · ${due.length} due · ${later} scheduled</div><h1>${due.length?'Start where recovery is worth the most.':'Nothing is due right now.'}</h1><p>${rule}${due.length?` ${esc(DOMAINS[w].short)} comes first because it is your weakest measured domain.`:` ${later} question${later===1?' comes':'s come'} back tomorrow.`}</p></div>${due.length?`<button class="primary-btn" data-action="start-review">Review ${Math.min(10,due.length)} now →</button>`:`<button class="soft-btn" data-action="start-domain-quiz" data-domain="${w}">Practice ${esc(DOMAINS[w].short)} instead</button>`}</div><div class="grid">${missed.slice(0,12).map((q,i)=>`<article class="card review-item"><div class="review-icon">${i+1}</div><div><span class="tag" style="color:${DOMAINS[q.domain].color}">${esc(DOMAINS[q.domain].short)} · ${esc(q.topic)}</span> ${when(q)}<h3 style="margin-top:9px">${esc(q.stem)}</h3><p>${esc(q.takeaway)}</p></div><button class="soft-btn" data-action="review-one" data-id="${q.id}">Practice</button></article>`).join('')}</div>${highYieldSheets()}`;
+      $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Smart review · ${due.length} due · ${later} scheduled</div><h1>${due.length?'Start where recovery is worth the most.':'Nothing is due right now.'}</h1><p>${rule}${due.length?` ${esc(DOMAINS[w].short)} comes first because it is your weakest measured domain.`:` ${later} question${later===1?' comes':'s come'} back tomorrow.`}</p></div>${due.length?`<button class="primary-btn" data-action="start-review">Review ${Math.min(10,due.length)} now →</button>`:`<button class="soft-btn" data-action="start-domain-quiz" data-domain="${w}">Practice ${esc(DOMAINS[w].short)} instead</button>`}</div>${weakSpotsHTML('review')}<div class="grid">${missed.slice(0,12).map((q,i)=>`<article class="card review-item"><div class="review-icon">${i+1}</div><div><span class="tag" style="color:${DOMAINS[q.domain].color}">${esc(DOMAINS[q.domain].short)} · ${esc(q.topic)}</span> ${when(q)}<h3 style="margin-top:9px">${esc(q.stem)}</h3><p>${esc(q.takeaway)}</p></div><button class="soft-btn" data-action="review-one" data-id="${q.id}">Practice</button></article>`).join('')}</div>${highYieldSheets()}`;
+    }
+    function weakSpotsHTML(where){
+      const spots=weakSpots(3),strong=strongSpots(2),answered=attemptLog().order.length;
+      if(!spots.length){
+        const msg=answered<8?'As you practice, I remember every answer. Chapters you keep missing show up here with one-tap drills, and smart mix brings them back more often.'
+          :'No chapter is below 80% on recent evidence. Smart mix keeps checking your older material so it stays that way.';
+        return `<section class="section card weak-card"><div class="weak-head"><div><div class="eyebrow">Study memory</div><h2>${answered<8?'Your weak spots will appear here':'No weak spots right now'}</h2><p>${msg}</p></div><button class="soft-btn" data-action="tutor-open">Ask the tutor</button></div>${strong.length?`<p class="weak-strong">Strong: ${strong.map(p=>esc(p.lesson.title)+' '+Math.round(p.mastery*100)+'%').join(' · ')}</p>`:''}</section>`;
+      }
+      const row=p=>{const pct=Math.round(p.mastery*100),miss=p.recent.filter(x=>!x).length,D=DOMAINS[p.lesson.domain];
+        return `<article class="weak-row"><div class="weak-info"><span class="tag" style="color:${D.color}">${esc(D.short)}</span><h3>${esc(p.lesson.title)}</h3><div class="bar" role="progressbar" aria-label="${esc(p.lesson.title)} mastery" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%;background:${pct<60?'var(--coral)':'var(--gold)'}"></span></div><p>${pct}% mastery · missed ${miss} of your last ${p.recent.length}${p.due?` · ${p.due} due for review`:''}</p></div><div class="weak-actions"><button class="primary-btn" data-action="weak-drill" data-lesson="${p.id}">Drill 10 →</button><button class="soft-btn" data-action="tutor-skill" data-lesson="${p.id}">Ask the tutor</button><button class="soft-btn" data-action="open-lesson" data-id="${p.id}">Re-read</button></div></article>`;};
+      return `<section class="section card weak-card"><div class="weak-head"><div><div class="eyebrow">Study memory · from ${answered} answers</div><h2>${where==='review'?'Chapters behind your misses':'Your weak spots'}</h2><p>Recent answers count most. Smart mix practice already pulls these chapters forward; drill one directly to close the gap faster.</p></div><button class="soft-btn" data-action="weak-mix">Smart mix of 15 →</button></div><div class="weak-list">${spots.map(row).join('')}</div>${strong.length?`<p class="weak-strong">Strong: ${strong.map(p=>esc(p.lesson.title)+' '+Math.round(p.mastery*100)+'%').join(' · ')}</p>`:''}</section>`;
     }
     function highYieldSheets(){return `<section class="section"><div class="section-title"><div><div class="eyebrow">Need to know before exam day</div><h2>High-yield sheets</h2></div></div><div class="grid grid-3"><article class="card"><h3>Four instant relationships</h3><p>Rates ↑ → fixed bond prices ↓. Call buyer bullish. Put buyer bearish/protective. Diversification reduces nonsystematic risk.</p></article><article class="card"><h3>Four supervision reflexes</h3><p>Disclose outside activity. Escalate suspicious cash patterns. Never tip off a SAR. Stop and escalate possible MNPI.</p></article><article class="card"><h3>Four structure cues</h3><p>Issuer proceeds = primary. Inventory = principal. Open-end = next NAV. ETN = unsecured debt.</p></article></div></section>`;}
 
@@ -4319,7 +4437,7 @@
         <section class="section"><div class="section-title"><div><div class="eyebrow">${esc(cfg.name)}</div><h2>Daily task generator</h2><p>${done} of ${tasks.length} tasks complete · ${percent(done,tasks.length)}%</p></div><button class="soft-btn" data-action="reset-plan-tasks">Reset task checks</button></div><div class="task-list">${tasks.map(t=>`<label class="task ${state.completedTasks.includes(t.id)?'done':''}"><input type="checkbox" data-task-id="${t.id}" ${state.completedTasks.includes(t.id)?'checked':''}><span class="day">Day ${t.day}</span><span class="task-title">${esc(t.title)} <small style="display:block;color:var(--muted)">${esc(t.type)} · ${t.minutes} min</small></span><button type="button" class="pill" data-action="open-task" data-lesson="${t.lesson||''}" data-target="${t.view||''}">Open →</button></label>`).join('')}</div></section>${sourceNote()}`;
     }
     function renderAnalytics(){
-      const all=state.quizHistory.flatMap(h=>h.results||[]).filter(x=>!x.skipped),acc=percent(all.filter(x=>x.correct).length,all.length),rec=topRecommendation(),history=state.quizHistory.slice(-10),rm=readinessModel(),ft=firstTryStats();
+      const all=state.quizHistory.flatMap(h=>h.results||[]).filter(x=>!x.skipped),acc=percent(all.filter(x=>x.correct).length,all.length),rec=topRecommendation(),history=state.quizHistory.filter(h=>h.kind!=='tutor').slice(-10),rm=readinessModel(),ft=firstTryStats();
       const topicMap={};attemptLog().order.forEach(r=>{topicMap[r.topic]??={c:0,t:0};topicMap[r.topic].t++;if(r.correct)topicMap[r.topic].c++;});
       const weakAll=Object.entries(topicMap).map(([topic,x])=>({topic,accuracy:percent(x.c,x.t),total:x.t})).sort((a,b)=>a.accuracy-b.accuracy||b.total-a.total);const weakTopics=(weakAll.filter(x=>x.total>=2).length?weakAll.filter(x=>x.total>=2):weakAll).slice(0,6);
       $('#topEyebrow').textContent='Learning analytics';$('#topTitle').textContent='Signals, not false precision.';
@@ -4933,11 +5051,18 @@
           });
         }
       }
+      let lead='';
+      if(/\b(weak|struggl|miss|wrong|bad at|worst)/i.test(raw)){
+        const spots=weakSpots(4);
+        if(spots.length){const ids=new Set(spots.map(p=>p.id));pool=practicePool().filter(q=>ids.has(skillOf(q.id)));lead='weak';}
+        else {pool=[];lead='You don’t have a clear weak spot yet, so here’s a smart-mix question:';}
+      }
       if(!pool.length)pool=practicePool();
-      const pick=pool[Math.floor(Math.random()*pool.length)],q=presentQ(pick,dealOrder(pick));
-      return {blocks:[{type:'text',text:pool.length<practiceQuestions.length
+      const pick=smartPick(pool,1)[0],q=presentQ(pick,dealOrder(pick));
+      if(lead==='weak')lead='Here’s one from a chapter you’ve been missing (**'+((allLessons.find(l=>l.id===skillOf(pick.id))||{}).title||'a weak spot')+'**):';
+      return {blocks:[{type:'text',text:lead||(pool.length<practiceQuestions.length
           ? 'Here’s a question on that topic — pick your answer:'
-          : 'Here’s a question from your practice bank — pick your answer:'},
+          : 'Here’s a smart-mix question, weighted toward what you’ve been missing — pick your answer:')},
         {type:'quiz',q:q}],
         sources:[],chips:[]};
     }
@@ -5009,12 +5134,15 @@
         nxt?'Next stop on your path: **'+nxt.title+'**.':'You’ve completed every lesson. Your next best step is a cumulative review or full mock exam.'
       ];
       if(state.missedIds&&state.missedIds.length)lines.push('You have **'+state.missedIds.length+'** question(s) waiting in your review queue.');
+      const spots=weakSpots(3);
+      if(spots.length)lines.push('Chapters you’ve been missing most: '+spots.map(p=>'**'+p.lesson.title+'** ('+Math.round(p.mastery*100)+'%)').join(', ')+'. Drill one of those next.');
       return {blocks:[{type:'text',text:lines.join('\n\n')}],sources:[],
-        chips:['Quiz me on '+d.short,'Open my dashboard','Tell me more']};
+        chips:['Quiz me on my weak spots','Quiz me on '+d.short,'Explain my last miss'],
+        actions:spots.slice(0,2).map(p=>({label:'Drill '+p.lesson.title,action:'weak-drill',lesson:p.id}))};
     }
 
     function asAnswerHelp(){
-      return {blocks:[{type:'text',text:'I’m a **fully offline** study assistant. I don’t use the internet or an AI service — I search the '+glossaryData.length+' glossary terms, '+allLessons.length+' lessons, formulas and study guide already inside this page, and I show you the exact source behind every answer so you can verify it.\n\n**Things I can do:**'},
+      return {blocks:[{type:'text',text:'Right now I’m in **offline mode**: I search the '+glossaryData.length+' glossary terms, '+allLessons.length+' lessons, formulas and study guide inside this page and show the source behind every answer. When the AI tutor is switched on, I answer in my own words, follow up on your questions and use your study history.\n\n**Things I can do:**'},
         {type:'list',items:[
           'Define a term — *"what is a debenture?"*',
           'Compare two things — *"GO bond vs revenue bond"*',
@@ -5488,7 +5616,8 @@
       const head=answered?`<div class="qz-result ${right?'ok':'no'}">${right?'✓ Correct':`✗ Not quite. The answer is ${letters[q.correct]}.`}</div>`:'';
       const lessonBtn=lesson?`<button class="qx-src" type="button" data-action="as-jump" data-target="lesson" data-id="${esc(lesson.id)}">📖 Review: ${esc(lesson.title)}</button>`:'';
       const drillBtn=`<button class="qx-src" type="button" data-action="drill-start" data-qid="${esc(q.id)}">↻ Drill similar questions</button>`;
-      return `<section class="qz">${head}<h4>Answer</h4>${row(q.correct)}<h4>The other choices</h4>${others}${q.takeaway?`<p class="qz-key"><b>Remember:</b> ${esc(q.takeaway)}</p>`:''}<div class="qz-foot">${lessonBtn}${drillBtn}</div><div data-drill-zone="${esc(zoneId||q.id)}"></div></section>`;
+      const tutorBtn=`<button class="qx-src" type="button" data-action="tutor-question" data-qid="${esc(q.id)}" data-chosen="${answered?chosen:''}" data-order="${esc((q.order||[]).join(','))}">💬 Ask the tutor${answered&&!right?' why':''}</button>`;
+      return `<section class="qz">${head}<h4>Answer</h4>${row(q.correct)}<h4>The other choices</h4>${others}${q.takeaway?`<p class="qz-key"><b>Remember:</b> ${esc(q.takeaway)}</p>`:''}<div class="qz-foot">${lessonBtn}${drillBtn}${tutorBtn}</div><div data-drill-zone="${esc(zoneId||q.id)}"></div></section>`;
     }
 
     /* ---------------- repetition drill: keep serving questions on one concept ---------------- */
@@ -5629,25 +5758,202 @@
         '<strong>'+esc(s.title)+'</strong><span>'+esc(AS_KIND_LABEL[s.kind]||'Course content')+
         (s.lessonTitle&&s.kind!=='lesson'?' · '+esc(s.lessonTitle):'')+'</span></button>';
     }
+    /* Small, safe Markdown renderer for tutor replies: escapes everything, then allows
+       bold, italics, inline code, bullet and numbered lists, and small headings. */
+    function asMdInline(t){
+      return esc(t)
+        .replace(/`([^`]+)`/g,'<code>$1</code>')
+        .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+        .replace(/(^|[\s(])\*(?!\s)([^*]+?)\*(?=[\s).,;:!?]|$)/g,'$1<em>$2</em>')
+        .replace(/(^|[\s(])_(?!\s)([^_]+?)_(?=[\s).,;:!?]|$)/g,'$1<em>$2</em>');
+    }
+    function asMd(md){
+      const lines=String(md||'').replace(/\r/g,'').split('\n'),out=[];let list=null,para=[];
+      const flushPara=()=>{if(para.length){out.push('<p>'+para.map(asMdInline).join('<br>')+'</p>');para=[];}};
+      const flushList=()=>{if(list){out.push('<'+list.tag+(list.tag==='ul'?' class="as-list"':'')+'>'+list.items.map(i=>'<li>'+asMdInline(i)+'</li>').join('')+'</'+list.tag+'>');list=null;}};
+      lines.forEach(raw=>{
+        const line=raw.trimEnd(),ul=line.match(/^\s*[-*•]\s+(.*)$/),ol=line.match(/^\s*\d+[.)]\s+(.*)$/),h=line.match(/^\s*#{1,6}\s+(.*)$/);
+        if(!line.trim()){flushPara();flushList();return;}
+        if(ul||ol){flushPara();const tag=ul?'ul':'ol';if(!list||list.tag!==tag){flushList();list={tag,items:[]};}list.items.push((ul||ol)[1]);return;}
+        if(h){flushPara();flushList();out.push('<h4>'+asMdInline(h[1].replace(/\*\*/g,''))+'</h4>');return;}
+        if(list&&/^\s{2,}\S/.test(raw)){list.items[list.items.length-1]+=' '+line.trim();return;}
+        flushList();para.push(line);
+      });
+      flushPara();flushList();
+      return out.join('');
+    }
     function asRenderLog(){
       const el=$('#asLog');if(!el)return;
+      const panel=$('#asPanel');if(panel)panel.classList.toggle('as-started',asLog.some(m=>m.role==='user'));
+      const nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<80;
       el.innerHTML=asLog.map((m,mi)=>{
-        if(m.role==='user')return '<div class="as-msg as-user"><p>'+esc(m.text)+'</p></div>';
-        const body=(m.blocks||[]).map(b=>asRenderBlock(b,mi)).join('');
-        const src=(m.sources&&m.sources.length)
-          ? '<details class="as-sources" open><summary>Grounded in '+m.sources.length+' source'+(m.sources.length>1?'s':'')+' from your course</summary>'+
+        if(m.role==='user')return '<div class="as-msg as-user">'+(m.ctx?'<div class="as-ctx">'+esc(m.ctx)+'</div>':'')+'<p>'+esc(m.text)+'</p></div>';
+        let body;
+        if(m.md!==undefined)body=m.md?asMd(m.md):'<span class="as-typing" aria-label="Thinking"><i></i><i></i><i></i></span>';
+        else body=(m.blocks||[]).map(b=>asRenderBlock(b,mi)).join('');
+        if(m.needPass)body+='<div class="as-pass"><input id="asPassInput" type="password" placeholder="Tutor passcode" aria-label="Tutor passcode" autocomplete="off"><button class="primary-btn" type="button" data-action="as-pass-save" data-q="'+esc(m.needPass)+'">Unlock</button></div>';
+        const note=m.note?'<div class="as-note">'+asInline(m.note)+'</div>':'';
+        const src=(m.sources&&m.sources.length&&!m.streaming)
+          ? '<details class="as-sources"'+(m.md!==undefined?'':' open')+'><summary>'+(m.md!==undefined?'Course material I used':'Grounded in '+m.sources.length+' source'+(m.sources.length>1?'s':'')+' from your course')+'</summary>'+
             m.sources.map(asSourceBtn).join('')+'</details>':'';
         const rel=(m.related&&m.related.length)
           ? '<details class="as-sources as-related"><summary>Related material</summary>'+m.related.map(asSourceBtn).join('')+'</details>':'';
-        const chips=(m.chips&&m.chips.length)
-          ? '<div class="as-chips">'+m.chips.map(c=>'<button class="chip" type="button" data-action="as-chip" data-q="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>':'';
-        return '<div class="as-msg as-bot"><div class="as-bubble">'+body+src+rel+'</div>'+chips+'</div>';
+        const acts=(m.actions&&m.actions.length&&!m.streaming)
+          ? m.actions.map(x=>'<button class="chip" type="button" data-action="as-act" data-do="'+esc(x.action)+'" data-lesson="'+esc(x.lesson||'')+'">'+esc(x.label)+' →</button>').join(''):'';
+        const chips=((m.chips&&m.chips.length)||acts)&&!m.streaming
+          ? '<div class="as-chips">'+acts+(m.chips||[]).map(c=>'<button class="chip" type="button" data-action="as-chip" data-q="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>':'';
+        return '<div class="as-msg as-bot"><div class="as-bubble">'+body+note+src+rel+'</div>'+chips+'</div>';
       }).join('');
-      el.scrollTop=el.scrollHeight;
+      if(nearBottom||asLog.length&&asLog[asLog.length-1].role==='user')el.scrollTop=el.scrollHeight;
     }
-    function asAsk(text){
-      const q=(text||'').trim();if(!q)return;
-      asLog.push({role:'user',text:q});
+
+    /* ============================ AI tutor ============================
+       When the site is deployed with an API key, questions go to /api/tutor, which asks Claude.
+       Each request carries: the question, a short chat history, course excerpts retrieved from
+       this page (so answers follow the site's audited rules), and a summary of the learner's
+       progress (weak chapters, recent misses, queue, test date). Without a key, offline, or on
+       any error, the offline assistant above answers instead. */
+    const TUTOR_URL='/api/tutor',TUTOR_PASS_KEY='sie-tutor-pass';
+    let tutorStatus={checked:false,configured:false,reason:''},asBusy=false,asPendingCtx=null,_tutorCheck=null;
+    function tutorMem(){
+      if(!state.tutor||typeof state.tutor!=='object')state.tutor={log:[],asked:{}};
+      if(!Array.isArray(state.tutor.log))state.tutor.log=[];
+      if(!state.tutor.asked||typeof state.tutor.asked!=='object')state.tutor.asked={};
+      return state.tutor;
+    }
+    function tutorPass(){try{return localStorage.getItem(TUTOR_PASS_KEY)||'';}catch(e){return '';}}
+    function tutorSetPass(v){try{localStorage.setItem(TUTOR_PASS_KEY,v);}catch(e){}}
+    const tutorReady=()=>tutorStatus.configured;
+    function tutorCheck(){
+      if(_tutorCheck)return _tutorCheck;
+      if(location.protocol==='file:'||typeof fetch!=='function'){tutorStatus={checked:true,configured:false,reason:'local'};asUpdateMode();return _tutorCheck=Promise.resolve(tutorStatus);}
+      const ctl=typeof AbortController==='function'?new AbortController():null,timer=setTimeout(()=>ctl&&ctl.abort(),5000);
+      return _tutorCheck=fetch(TUTOR_URL,{method:'GET',cache:'no-store',signal:ctl&&ctl.signal}).then(r=>r.ok?r.json():{configured:false})
+        .then(j=>{tutorStatus={checked:true,configured:Boolean(j&&j.configured),reason:j&&j.configured?'':'not_configured'};})
+        .catch(()=>{tutorStatus={checked:true,configured:false,reason:navigator.onLine===false?'offline':'unreachable'};})
+        .finally(()=>{clearTimeout(timer);asUpdateMode();}).then(()=>tutorStatus);
+    }
+    function asUpdateMode(){
+      const ai=tutorReady(),m=$('#asMode'),f=$('#asFoot'),sub=$('#asSub');
+      if(m){m.className='as-mode'+(ai?' ai':'');m.innerHTML='<i></i>'+(ai?'AI tutor':'Offline mode');}
+      if(sub)sub.textContent=ai?'Remembers your misses · answers from your course':'Searches your course content';
+      if(f)f.innerHTML=ai?'AI answers use your course and progress. Your question and a progress summary are sent to Anthropic’s Claude. Check key rules against FINRA.':'Offline: answers come only from this page’s lessons, glossary and formulas.';
+    }
+    function learnerProfileText(){
+      const L=[],rm=readinessModel(),ft=firstTryStats(),days=daysUntilExam();
+      L.push('Test date: '+(state.examDate?state.examDate+(days!=null?' ('+(days<0?'passed':days+' days away')+')':''):'not set'));
+      L.push('Lessons completed: '+state.completedLessons.length+' of '+allLessons.length+(nextLesson()?'; next lesson in path: '+nextLesson().title:''));
+      L.push(rm.score==null?'Projected score: not enough evidence yet ('+ft.total+' questions answered on first try)':'Projected score: '+rm.score+'% (likely '+rm.low+'–'+rm.high+'%; 70 passes), from '+ft.total+' first-try answers'+(rm.mockAvg!=null?' and recent mocks averaging '+rm.mockAvg+'%':''));
+      const dom=Object.entries(DOMAINS).map(([id,d])=>{const x=firstTryStats(id);return d.short+' '+(x.total?x.accuracy+'% of '+x.total:'no data')+' (exam weight '+d.weight+'%)';});
+      L.push('First-try accuracy by domain: '+dom.join('; '));
+      const weak=weakSpots(4),strong=strongSpots(3);
+      L.push('Weakest chapters (recency-weighted mastery): '+(weak.length?weak.map(p=>p.lesson.title+' '+Math.round(p.mastery*100)+'% over '+p.n+' answers, '+p.misses+' missed'+(p.due?', '+p.due+' due for review':'')).join('; '):'none identified yet'));
+      if(strong.length)L.push('Strongest chapters: '+strong.map(p=>p.lesson.title+' '+Math.round(p.mastery*100)+'%').join('; '));
+      const mocks=(state.examHistory||[]).slice(-3);
+      if(mocks.length)L.push('Recent mock exams: '+mocks.map(m=>m.label+' '+m.percent+'% on '+new Date(m.date).toLocaleDateString()).join('; '));
+      L.push('Review queue: '+state.missedIds.length+' missed questions waiting, '+dueReviewIds().length+' due now');
+      const misses=[],seen=new Set();
+      for(let i=state.quizHistory.length-1;i>=0&&misses.length<6;i--){
+        const r=state.quizHistory[i].results||[];
+        for(let j=r.length-1;j>=0&&misses.length<6;j--){const x=r[j];if(x.correct||x.skipped||seen.has(x.id))continue;seen.add(x.id);
+          const q=practiceQuestions.find(z=>z.id===x.id);if(!q)continue;const ch=allLessons.find(l=>l.id===skillOf(q.id));
+          misses.push('- ['+(ch?ch.title:q.topic)+'] '+q.stem.slice(0,170)+(x.pick!=null&&q.choices[x.pick]?' | they chose: "'+q.choices[x.pick]+'"':'')+' | correct: "'+q.choices[q.correct]+'"');}
+      }
+      L.push('Most recent misses (newest first):\n'+(misses.length?misses.join('\n'):'- none yet'));
+      const asked=Object.entries(tutorMem().asked).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([id,n])=>{const l=allLessons.find(x=>x.id===id);return l?l.title+' ('+n+'x)':null;}).filter(Boolean);
+      if(asked.length)L.push('Chapters they have asked the tutor about most: '+asked.join('; '));
+      return L.join('\n');
+    }
+    function practiceContextText(q,chosen){
+      const lines=['Question: '+q.stem];
+      q.choices.forEach((c,i)=>lines.push(letters[i]+') '+c));
+      lines.push('Correct answer: '+letters[q.correct]+') '+q.choices[q.correct]);
+      if(chosen!==undefined&&chosen!==null)lines.push('Student picked: '+letters[chosen]+') '+q.choices[chosen]+(chosen===q.correct?' (correct)':' (wrong)'));
+      lines.push('Site explanation of each choice:');
+      q.choices.forEach((c,i)=>{if(q.reasons&&q.reasons[i])lines.push(letters[i]+') '+q.reasons[i]);});
+      if(q.takeaway)lines.push('Takeaway: '+q.takeaway);
+      const ch=allLessons.find(l=>l.id===skillOf(q.id));if(ch)lines.push('Chapter: '+ch.title);
+      return lines.join('\n');
+    }
+    function tutorExcerpts(query,ctx){
+      const hits=asDedupe(asSearch(query,24),7),parts=[],sources=[];
+      if(ctx&&ctx.skill){
+        const l=allLessons.find(x=>x.id===ctx.skill),d=lessonDepth[ctx.skill]||{};
+        if(l){parts.push('[Chapter] '+l.title+'\n'+[l.summary,l.trap?'Trap: '+l.trap:'',(l.concepts||[]).map(c=>c.replace('|',': ')).join('; '),(d.sections||[]).slice(0,6).map(sec=>sec.h+': '+sec.p).join('\n')].filter(Boolean).join('\n').slice(0,3200));
+          sources.push({kind:'lesson',title:l.title,target:'lesson',id:l.id});}
+      }
+      hits.forEach(h=>{const e=h.e,where=e.lesson&&e.kind!=='lesson'?' (lesson: '+e.lesson.title+')':'';
+        parts.push('['+(AS_KIND_LABEL[e.kind]||'Course')+'] '+e.title+where+'\n'+String(e.body||'').slice(0,1100));
+        if(sources.length<5)sources.push(asSource(e));});
+      return {text:parts.map((p,i)=>'('+(i+1)+') '+p).join('\n\n'),sources,top:hits.map(h=>h.e).find(e=>e.lesson)};
+    }
+    function asPlainOf(m){
+      if(m.role==='user')return m.text;
+      if(m.md!==undefined)return m.md;
+      return (m.blocks||[]).map(b=>b.type==='text'?b.text:b.type==='list'?b.items.map(i=>'- '+i).join('\n'):b.type==='math'?b.lines.join('\n'):b.type==='quiz'?'(Practice question shown: '+b.q.stem+')':'').filter(Boolean).join('\n');
+    }
+    function tutorHistory(){
+      // Everything before the newest user message, as plain text.
+      const past=asLog.slice(0,-1).filter(m=>!m.welcome&&!m.needPass&&!m.failed);
+      return past.slice(-12).map(m=>({role:m.role==='user'?'user':'assistant',content:asPlainOf(m).slice(0,2500)})).filter(m=>m.content);
+    }
+    function lastMissContext(){
+      for(let i=state.quizHistory.length-1;i>=0;i--){const r=state.quizHistory[i].results||[];
+        for(let j=r.length-1;j>=0;j--){const x=r[j];if(x.correct||x.skipped)continue;const q=practiceQuestions.find(z=>z.id===x.id);if(q)return {q,pick:x.pick};}}
+      return null;
+    }
+    function asSaveLog(){
+      const mem=tutorMem();
+      mem.log=asLog.filter(m=>!m.streaming&&!m.needPass).slice(-40).map(m=>{
+        const c={role:m.role};if(m.role==='user'){c.text=m.text;if(m.ctx)c.ctx=m.ctx;return c;}
+        if(m.md!==undefined)c.md=m.md;else c.blocks=(m.blocks||[]).map(b=>b.type==='quiz'?{type:'text',text:'*Practice question:* '+b.q.stem}:b);
+        ['sources','chips','note','welcome','mode'].forEach(k=>{if(m[k])c[k]=m[k];});return c;});
+      save();
+    }
+    function tutorRemember(ctx,ex){
+      const mem=tutorMem(),id=(ctx&&ctx.skill)||(ex.top&&ex.top.lesson&&ex.top.lesson.id);
+      if(id)mem.asked[id]=Math.min(50,(mem.asked[id]||0)+1);
+    }
+    async function tutorRun(q,ctx){
+      asBusy=true;asPendingCtx=ctx||null;
+      const prevUser=[...asLog].reverse().filter(m=>m.role==='user')[1];
+      const query=[q,ctx&&ctx.query,q.split(/\s+/).length<7&&prevUser?prevUser.text:''].filter(Boolean).join(' ');
+      const ex=tutorExcerpts(query,ctx);tutorRemember(ctx,ex);
+      const msg={role:'bot',md:'',streaming:true,mode:'ai',sources:ex.sources};asLog.push(msg);asRenderLog();
+      const fallback=(note)=>{const i=asLog.indexOf(msg);if(i>=0)asLog.splice(i,1);asLocalAnswer(q,note);};
+      let res;
+      try{
+        res=await fetch(TUTOR_URL,{method:'POST',headers:{'Content-Type':'application/json','x-tutor-pass':tutorPass()},
+          body:JSON.stringify({question:q,history:tutorHistory(),excerpts:ex.text,profile:learnerProfileText(),practice:ctx&&ctx.practice||''})});
+      }catch(err){fallback(navigator.onLine===false?'You’re offline, so I answered from the built-in course content.':'I couldn’t reach the AI tutor, so this answer comes from the built-in course content.');asBusy=false;return;}
+      if(res.status===401){const i=asLog.indexOf(msg);if(i>=0)asLog.splice(i,1);
+        asLog.push({role:'bot',blocks:[{type:'text',text:tutorPass()?'That passcode didn’t work. Enter the tutor passcode to continue:':'This tutor is protected. Enter the passcode once and this device will remember it:'}],needPass:q});
+        asRenderLog();setTimeout(()=>{const i2=$('#asPassInput');if(i2)i2.focus();},30);asBusy=false;return;}
+      if(res.status===503){tutorStatus={checked:true,configured:false,reason:'not_configured'};asUpdateMode();fallback('The AI tutor isn’t switched on for this site yet, so I answered offline.');asBusy=false;return;}
+      if(res.status===429){fallback('The AI tutor is getting a lot of questions; try again in a few minutes. Here’s the offline answer for now.');asBusy=false;return;}
+      if(!res.ok||!res.body){fallback('The AI tutor had a problem, so I answered from the built-in course content.');asBusy=false;return;}
+      const reader=res.body.getReader(),dec=new TextDecoder();let buf='',raf=0,err='';
+      const paint=()=>{raf=0;asRenderLog();};
+      try{
+        for(;;){const {value,done}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});
+          let nl;while((nl=buf.indexOf('\n'))>=0){const line=buf.slice(0,nl).trim();buf=buf.slice(nl+1);if(!line)continue;
+            let ev;try{ev=JSON.parse(line);}catch(e){continue;}
+            if(ev.t){msg.md+=ev.t;if(!raf)raf=requestAnimationFrame(paint);}
+            else if(ev.refusal)msg.note='The tutor declined part of that request. Try rephrasing it as an exam question.';
+            else if(ev.error)err=ev.error;
+            else if(ev.stop==='max_tokens')msg.note='That answer hit the length limit. Ask me to continue.';}}
+      }catch(e){err=err||'stream';}
+      if(raf)cancelAnimationFrame(raf);
+      if(!msg.md.trim()){fallback(err==='bad_key'?'The AI tutor’s API key isn’t working, so I answered offline.':'The AI tutor didn’t respond, so I answered from the built-in course content.');asBusy=false;return;}
+      if(err)msg.note='The connection dropped before the answer finished.';
+      msg.streaming=false;
+      const lessonId=(ctx&&ctx.skill)||(ex.top&&ex.top.lesson&&ex.top.lesson.id);
+      const l=lessonId&&allLessons.find(x=>x.id===lessonId);
+      msg.actions=l?[{label:'Drill '+l.title,action:'weak-drill',lesson:l.id}]:[];
+      msg.chips=ctx&&ctx.practice?['Give me a similar question','Explain it more simply']:['Quiz me on this','Explain it more simply','Give me an example'];
+      asRenderLog();asSaveLog();asBusy=false;
+    }
+    function asLocalAnswer(q,note){
       let ans;
       try{ans=asAnswer(q,asMemory);}catch(err){
         ans={blocks:[{type:'text',text:'Something went wrong answering that. Try rephrasing, or open the full glossary.'}],sources:[],chips:[]};
@@ -5657,22 +5963,68 @@
         if(ans._subject!==asMemory.subject)asMemory={subject:ans._subject,seen:[]};
         if(ans._seen)asMemory.seen.push(ans._seen);
       }
-      asLog.push({role:'bot',blocks:ans.blocks,sources:ans.sources,related:ans.related,chips:ans.chips});
+      asLog.push({role:'bot',blocks:ans.blocks,sources:ans.sources,related:ans.related,chips:ans.chips,actions:ans.actions,note:note||'',mode:'offline'});
+      asRenderLog();asSaveLog();
+    }
+    function asQuestionLocal(q,pick,label){
+      const ch=allLessons.find(l=>l.id===skillOf(q.id));
+      const others=q.choices.map((c,i)=>i).filter(i=>i!==q.correct&&i!==pick).map(i=>'*'+q.choices[i]+'*: '+(q.reasons[i]||''));
+      const t='**'+label+'** '+q.stem+(pick!=null&&pick!==q.correct?'\n\nYou chose: *'+q.choices[pick]+'*. '+(q.reasons[pick]||''):'')+'\n\n**Answer:** '+q.choices[q.correct]+'. '+(q.reasons[q.correct]||'');
+      return {blocks:[{type:'text',text:t},...(others.length?[{type:'list',items:others}]:[]),...(q.takeaway?[{type:'text',text:'**Remember:** '+q.takeaway}]:[])],sources:[],chips:['Quiz me on my weak spots'],actions:ch?[{label:'Drill '+ch.title,action:'weak-drill',lesson:ch.id}]:[]};
+    }
+    function asLastMissLocal(){
+      const lm=lastMissContext();
+      if(!lm)return {blocks:[{type:'text',text:'You haven’t missed any questions yet. Try a smart-mix quiz and I’ll keep track.'}],sources:[],chips:['Quiz me on my weak spots']};
+      return asQuestionLocal(lm.q,lm.pick,'Your last miss:');
+    }
+    async function asAsk(text,ctx){
+      const q=(text||'').trim();if(!q||asBusy)return;
+      asLog.push({role:'user',text:q,ctx:ctx&&ctx.label});
       asRenderLog();
+      const intent=asDetectIntent(q),lastMiss=/\b(last|latest|recent|previous)\s+(miss|mistake|wrong|error|question i (got )?wrong)/i.test(q);
+      if(lastMiss&&!ctx){const lm=lastMissContext();if(lm)ctx={practice:practiceContextText(lm.q,lm.pick),query:lm.q.stem+' '+lm.q.choices[lm.q.correct],skill:skillOf(lm.q.id)};}
+      // Practice questions and exact calculations stay local: they come straight from the bank and calculators.
+      const local=intent==='quiz'||(intent==='calc'&&!ctx&&asTryCalc(q));
+      if(!tutorStatus.checked)await tutorCheck();
+      if(!local&&tutorReady()){await tutorRun(q,ctx);return;}
+      if(lastMiss||(ctx&&ctx.qref)){const a=ctx&&ctx.qref?asQuestionLocal(ctx.qref.q,ctx.qref.chosen,'Question:'):asLastMissLocal();asLog.push({role:'bot',...a,mode:'offline',note:'Offline mode: this is the explanation saved with the question.'});asRenderLog();asSaveLog();return;}
+      asLocalAnswer(q);
+    }
+    function tutorAboutQuestion(qid,chosenRaw,orderRaw){
+      const base=practiceQuestions.find(x=>x.id===qid);if(!base)return;
+      const order=String(orderRaw||'').split(',').filter(x=>x!=='').map(Number);
+      const q=presentQ(base,order.length===base.choices.length?order:null),chosen=chosenRaw===''||chosenRaw==null?undefined:Number(chosenRaw);
+      const wrong=chosen!==undefined&&chosen!==q.correct;
+      asOpenPanel();
+      asAsk(wrong?'I picked '+letters[chosen]+'. Why is that wrong, and why is '+letters[q.correct]+' right?':'Walk me through this question and why '+letters[q.correct]+' is right.',
+        {practice:practiceContextText(q,chosen),qref:{q,chosen},query:q.stem+' '+q.choices[q.correct],skill:skillOf(q.id),label:'About: '+q.stem.slice(0,70)+(q.stem.length>70?'…':'')});
+    }
+    function asWelcome(){
+      const ai=tutorReady(),spots=weakSpots(2);
+      const text=ai
+        ?'Hi! I’m your **AI study tutor**. I answer from this course’s lessons and I remember how you’re doing: your weak chapters, the questions you’ve missed and what’s due for review.'+(spots.length?'\n\nRight now you’re weakest on **'+spots.map(p=>p.lesson.title).join('** and **')+'**.':'')+'\n\nAsk me anything, or start here:'
+        :'Hi! I’m your study tutor. I’m in **offline mode** on this device, so I answer from the lessons, glossary and formulas in this page and cite the source each time. I still remember your misses and weak chapters.\n\nAsk me anything, or start here:';
+      return {role:'bot',welcome:true,blocks:[{type:'text',text}],sources:[],
+        chips:['What should I study next?','Quiz me on my weak spots','Explain my last miss','GO bond vs revenue bond']};
+    }
+    function asNewChat(){
+      asLog=[];asMemory={subject:'',seen:[]};asQuizState={};tutorMem().log=[];save();
+      asLog.push(asWelcome());asRenderLog();
     }
     function asOpenPanel(){
-      asOpen=true;
+      asOpen=true;document.body.classList.add('as-open');
       const p=$('#asPanel');if(p)p.hidden=false;
       const b=$('#asLauncher');if(b)b.setAttribute('aria-expanded','true');
       if(!asLog.length){
-        asLog.push({role:'bot',blocks:[{type:'text',text:'Hi — I’m your **offline study assistant**. Everything I say comes from the lessons, glossary and formulas already in this page, and I cite the source each time so you can check it.\n\nAsk me anything, or start here:'}],
-          sources:[],chips:['What can you do?','GO bond vs revenue bond','Quiz me','What should I study next?']});
+        const saved=tutorMem().log;
+        if(saved.length){asLog=saved.map(m=>({...m}));}
         asRenderLog();
+        tutorCheck().then(()=>{if(!asLog.length||(asLog.length===1&&asLog[0].welcome)){asLog=[asWelcome()];asRenderLog();}});
       }
       setTimeout(()=>{const i=$('#asInput');if(i)i.focus();},40);
     }
     function asClosePanel(){
-      asOpen=false;
+      asOpen=false;document.body.classList.remove('as-open');
       const p=$('#asPanel');if(p)p.hidden=true;
       const b=$('#asLauncher');if(b)b.setAttribute('aria-expanded','false');
     }
@@ -5759,6 +6111,7 @@
       if(e.target.id==='importProgressInput'&&e.target.files&&e.target.files[0]){importProgress(e.target.files[0]);e.target.value='';}
       if(e.target.id==='examDateInput'){state.examDate=e.target.value||'';save();if(view==='planner')renderPlanner();toast(state.examDate?examCountdownText():'Test date cleared');}
     });
+    document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='asPassInput'){e.preventDefault();const b=document.querySelector('[data-action="as-pass-save"]');if(b)b.click();}});
     document.addEventListener('submit',e=>{
       if(e.target&&e.target.id==='courseJumpForm'){
         e.preventDefault();
@@ -5793,9 +6146,11 @@
       }
       else if(a==='quick-answer')quickAnswer(btn);
       else if(a==='start-diagnostic')startQuiz({kind:'diagnostic',count:12});
-      else if(a==='start-custom-quiz')startQuiz({domain:$('#quizDomain').value,difficulty:$('#quizDifficulty').value,timed:$('#quizTimed').checked,count:Number($('#quizCount').value),unseen:$('#quizSource').value==='unseen'});
-      else if(a==='preset-quiz')startQuiz({domain:'mixed',difficulty:'all',timed:btn.dataset.timed==='true',count:Number(btn.dataset.count)});
-      else if(a==='start-domain-quiz')startQuiz({domain:btn.dataset.domain,count:10});
+      else if(a==='start-custom-quiz')startQuiz({domain:$('#quizDomain').value,difficulty:$('#quizDifficulty').value,timed:$('#quizTimed').checked,count:Number($('#quizCount').value),unseen:$('#quizSource').value==='unseen',smart:$('#quizSource').value==='smart'});
+      else if(a==='preset-quiz')startQuiz({domain:'mixed',difficulty:'all',timed:btn.dataset.timed==='true',count:Number(btn.dataset.count),smart:true});
+      else if(a==='weak-drill'){const l=allLessons.find(x=>x.id===btn.dataset.lesson);const ids=l?weakDrillIds(l.id,10):[];if(!ids.length)toast('No practice questions for that chapter yet');else startQuiz({ids,count:ids.length,kind:'weak',weakLesson:l.id});}
+      else if(a==='weak-mix'){startQuiz({domain:'mixed',count:15,smart:true,kind:'weak'});}
+      else if(a==='start-domain-quiz')startQuiz({domain:btn.dataset.domain,count:10,smart:true});
       else if(a==='domain-benchmark')startQuiz({domain:btn.dataset.domain,count:Number(btn.dataset.count),kind:'benchmark'});
       else if(a==='module-quiz'){
         const module=modules.find(m=>m.id===btn.dataset.module);if(module){const ids=moduleQuizIds(module);startQuiz({kind:'module',ids,count:ids.length,moduleId:module.id});}
@@ -5880,10 +6235,17 @@
       else if(a==='tts-stop')ttsStop();
       else if(a==='as-toggle'){asOpen?asClosePanel():asOpenPanel();}
       else if(a==='as-chip'){asAsk(btn.dataset.q);}
+      else if(a==='as-new'){asNewChat();}
+      else if(a==='as-act'){const l=btn.dataset.lesson;if(btn.dataset.do==='weak-drill'&&l){asClosePanel();const ids=weakDrillIds(l,10);if(ids.length)startQuiz({ids,count:ids.length,kind:'weak',weakLesson:l});}else if(btn.dataset.do==='open-lesson'&&l){asClosePanel();go('lesson',l);}}
+      else if(a==='as-pass-save'){const i=$('#asPassInput');if(i&&i.value.trim()){tutorSetPass(i.value.trim());const q=btn.dataset.q;asLog=asLog.filter(m=>!m.needPass);asRenderLog();if(q)tutorRun(q,asPendingCtx);}}
+      else if(a==='tutor-open'){asOpenPanel();}
+      else if(a==='tutor-question'){tutorAboutQuestion(btn.dataset.qid,btn.dataset.chosen,btn.dataset.order);}
+      else if(a==='tutor-skill'){const l=allLessons.find(x=>x.id===btn.dataset.lesson);if(l){asOpenPanel();asAsk('I keep missing questions on “'+l.title+'”. What am I most likely mixing up, and how do I keep it straight?',{skill:l.id,query:l.title,label:'Weak spot · '+l.title});}}
       else if(a==='as-quiz'){
-        asQuizState[btn.dataset.mi+'|'+btn.dataset.qid]=Number(btn.dataset.index);
-        const pq=practiceQuestions.find(x=>x.id===btn.dataset.qid);
-        if(pq&&btn.dataset.right!=='1'){markMissed(pq.id);save();}
+        const key=btn.dataset.mi+'|'+btn.dataset.qid;if(asQuizState[key]!==undefined)return;
+        asQuizState[key]=Number(btn.dataset.index);
+        const msg=asLog[Number(btn.dataset.mi)],blk=msg&&(msg.blocks||[]).find(b=>b.type==='quiz'&&b.q.id===btn.dataset.qid);
+        if(blk){recordResults({questions:[blk.q],answers:{[blk.q.id]:Number(btn.dataset.index)}},'tutor');save();}
         asRenderLog();
       }
       else if(a==='as-jump'){
