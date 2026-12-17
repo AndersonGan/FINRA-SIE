@@ -631,6 +631,24 @@
     .tts-voice-hint { margin:8px 1px 0; color:var(--muted); font-size:10px; }
     @media (max-width:900px) { .tts-player { left:12px; right:12px; width:auto; bottom:calc(88px + env(safe-area-inset-bottom)); } }
     @media (max-width:560px) { .tts-controls { flex-wrap:wrap; } .tts-settings { width:100%; margin-left:0; } .tts-setting:first-child { flex:1; } .tts-setting:first-child select { width:100%; max-width:none; } }
+    .qz { margin-top:14px; padding:14px 15px 15px; border:1px solid var(--line); border-radius:13px; background:var(--surface); }
+    .qz h4 { margin:12px 0 7px; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+    .qz-result { font-size:15px; font-weight:800; padding:9px 12px; border-radius:10px; }
+    .qz-result.ok { background:var(--green-2); color:var(--green); }
+    .qz-result.no { background:var(--coral-2); color:var(--coral); }
+    .qz-opt { padding:10px 12px; border:1px solid var(--line); border-left-width:4px; border-radius:10px; margin-bottom:7px; background:var(--paper); }
+    .qz-opt.ok { border-left-color:var(--green); background:var(--green-2); }
+    .qz-opt.no.mine { border-left-color:var(--coral); background:var(--coral-2); }
+    .qz-opt-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+    .qz-letter { flex:none; display:inline-grid; place-items:center; width:22px; height:22px; border-radius:6px; background:var(--surface-2); font-size:12px; font-weight:800; }
+    .qz-opt.ok .qz-letter { background:var(--green); color:#fff; }
+    .qz-opt-head strong { flex:1 1 200px; font-size:14px; line-height:1.45; }
+    .qz-tag { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .qz-mean, .qz-why { margin:6px 0 0 30px; font-size:13px; line-height:1.55; }
+    .qz-mean { color:var(--muted); }
+    .qz-key { margin:12px 0 0; padding:10px 12px; border-radius:10px; background:var(--gold-2); border:1px solid color-mix(in srgb,var(--gold) 30%,var(--line)); font-size:13.5px; line-height:1.55; }
+    .qz-foot { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+    @media (max-width:520px){ .qz-mean, .qz-why { margin-left:0; } }
     .qx { margin-top:14px; border:1px solid var(--line); border-radius:13px; background:var(--surface); overflow:hidden; }
     .qx > summary { cursor:pointer; padding:11px 14px; font-size:12.5px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; color:var(--green); background:var(--surface-2); list-style:none; }
     .qx > summary::-webkit-details-marker { display:none; }
@@ -853,7 +871,7 @@
           <button class="soft-btn" data-action="quick-study">15-minute focus</button>
           <form class="course-jump" id="courseJumpForm" aria-label="Jump to a course chapter">
             <label for="courseJumpInput">Jump to</label>
-            <input id="courseJumpInput" type="text" inputmode="numeric" autocomplete="off" placeholder="15/29" aria-label="Chapter number, such as 15/29">
+            <input id="courseJumpInput" type="text" inputmode="numeric" autocomplete="off" placeholder="15/32" aria-label="Chapter number, such as 15/32">
             <button type="submit">Go</button>
           </form>
           <button class="icon-btn" id="lookupBtn" data-action="open-lookup" aria-label="Quick glossary lookup" title="Quick glossary lookup (Ctrl+K)">◈</button><button class="icon-btn" id="themeToggle" aria-label="Switch color theme" title="Switch color theme">◐</button>
@@ -3649,6 +3667,7 @@
     function syncCourseJump(){
       const input=$('#courseJumpInput');
       if(!input||document.activeElement===input)return;
+      input.placeholder=`15/${allLessons.length}`;input.setAttribute('aria-label',`Chapter number, such as 15/${allLessons.length}`);
       if(view==='lesson'){
         const index=allLessons.findIndex(l=>l.id===selectedLesson);
         input.value=index>=0?`${index+1}/${allLessons.length}`:'';
@@ -3789,8 +3808,9 @@
     }
     function quizAnswerMarkup(q,chosen){
       if(chosen===undefined)return '';
-      return `<div class="answer-reasons" aria-live="polite">${q.reasons.map((r,i)=>`<div class="reason ${i===q.correct?'correct':''}"><strong>${letters[i]} · ${i===q.correct?'Correct':'Why tempting but wrong'}</strong><br>${esc(r)}</div>`).join('')}<div class="callout gold"><h3>High-yield takeaway</h3><p>${esc(q.takeaway)}</p></div>${qxExplainHTML(q,chosen,'quiz-'+q.id)}</div>`;
+      return `<div class="answer-reasons" aria-live="polite">${qxExplainHTML(q,chosen,'quiz-'+q.id)}</div>`;
     }
+
     function struckFor(session,q){return (session.struck&&session.struck[q.id])||[];}
     function toggleStrike(session,q,i){session.struck=session.struck||{};const cur=new Set(session.struck[q.id]||[]);cur.has(i)?cur.delete(i):cur.add(i);session.struck[q.id]=[...cur];}
     function persistExamDraft(){
@@ -3969,7 +3989,7 @@
     function quickAnswer(btn){
       const q=presentQ(practiceQuestions.find(x=>x.id===btn.dataset.qid),String(btn.dataset.order||'').split(',').filter(Boolean).map(Number)),chosen=Number(btn.dataset.index),wrap=btn.closest('.check-card');
       wrap.querySelectorAll('.option-btn').forEach((b,i)=>{b.disabled=true;b.classList.toggle('correct',i===q.correct);b.classList.toggle('incorrect',i===chosen&&i!==q.correct)});
-      wrap.querySelector('#quickFeedback').innerHTML=`<div class="callout ${chosen===q.correct?'':'trap'}"><h3>${chosen===q.correct?'Correct':'Not quite'}</h3><p>${esc(q.reasons[chosen])}</p><p><strong>Takeaway:</strong> ${esc(q.takeaway)}</p></div>${qxExplainHTML(q,chosen,'lc-'+q.id)}`;
+      wrap.querySelector('#quickFeedback').innerHTML=qxExplainHTML(q,chosen,'lc-'+q.id);
     }
     function exportProgress(){
       const payload={exportedAt:new Date().toISOString(),app:'SIE Compass',readiness:readiness(),note:'Directional study metric; not a pass prediction.',state};
@@ -5060,76 +5080,45 @@
       if(named)return named.e;
       return hits[0].s>=(minScore||18)?hits[0].e:null;
     }
-    function qxGlossForQuestion(q){
-      const answer=(q.choices&&q.choices[q.correct])?q.choices[q.correct]:'';
-      const probe=(q.topic||'')+' '+(q.stem||'')+' '+answer;
-      const hits=asSearch(probe,10).filter(h=>h.e.kind==='glossary'||h.e.kind==='concept');
-      if(!hits.length)return null;
-      const named=((q.stem||'')+' '+answer).toLowerCase();
-      const hit=hits.find(h=>named.includes(h.e.title.toLowerCase()));
-      if(hit)return hit.e;
-      return hits[0].s>=18?hits[0].e:null;
+    /* ---------------- flashcard-style explanation ----------------
+       The answer and why, then every other choice: what it is (when it names a glossary or lesson term)
+       and why it is wrong. Built only from the question's own rationales and terms defined in this file. */
+    let _qxTerms=null;
+    function qxTerms(){
+      if(_qxTerms)return _qxTerms;
+      const list=[],seen=new Set();
+      const add=(title,def)=>{
+        title=String(title||'').trim();def=String(def||'').trim();if(!title||!def)return;
+        const vs=new Set([title]);const m=title.match(/^(.*?)\s*\((.*?)\)\s*$/);if(m){vs.add(m[1].trim());vs.add(m[2].trim());}
+        vs.forEach(v=>{if(v.length<3||seen.has(v.toLowerCase()))return;seen.add(v.toLowerCase());
+          const acr=/^[A-Z][A-Z0-9&+\-]{2,}$/.test(v);
+          list.push({v,acr,term:title,def,re:new RegExp('(^|[^A-Za-z0-9-])'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^A-Za-z0-9-])',acr?'':'i')});});
+      };
+      glossaryData.forEach(([,t,d])=>add(t,d));
+      allLessons.forEach(l=>(l.concepts||[]).forEach(c=>{const [t,...d]=c.split('|');add(t,d.join('|'));}));
+      list.sort((a,b)=>b.v.length-a.v.length);
+      return _qxTerms=list;
     }
-
-    /* ---------------- plain-English walkthrough ---------------- */
-    function qxWalkthrough(q){
-      const lesson=qxLessonFor(q);
-      const lab=lesson?(lessonLabs||{})[lesson.id]:null;
-      const gloss=qxGlossForQuestion(q);
-      const out={concept:'',conceptDef:'',steps:[],rule:'',lesson:lesson,sources:[]};
-
-      out.concept=q.topic||(lesson?lesson.title:'This concept');
-      if(gloss){out.conceptDef=gloss.body;out.sources.push({title:gloss.title,kind:'glossary',target:'glossary',term:gloss.title});}
-      else if(lesson){out.conceptDef=lesson.summary;}
-
-      if(lab&&lab.steps&&lab.steps.length){
-        out.steps=lab.steps.slice(0,4);
-        out.model=lab.model||'';
-        if(lesson)out.sources.push({title:lesson.title+' — reasoning lab',kind:'lesson',target:'lesson',id:lesson.id});
-      }else if(lesson){
-        const s=[];
-        if(lesson.finra)s.push(lesson.finra);
-        if(lesson.why)s.push(lesson.why);
-        out.steps=s;
-        out.sources.push({title:lesson.title,kind:'lesson',target:'lesson',id:lesson.id});
-      }
-      out.rule=q.takeaway||'';
-      if(lesson&&lesson.trap)out.trap=lesson.trap;
-      return out;
+    /* Define a choice only when it essentially IS a term (or names an acronym), so a common word
+       inside a longer sentence never pulls in an unrelated definition. */
+    function qxMeaning(choice){
+      const c=String(choice||'').trim().replace(/^(the|a|an)\s+/i,'').replace(/[.;:,]+$/,'');if(!c)return null;
+      const hit=qxTerms().find(t=>t.re.test(c)&&t.v.length>=c.length*0.7);
+      return hit?{term:hit.term,def:hit.def}:null;
     }
-
-    /* ---------------- expanded per-choice reasoning ---------------- */
-    function qxChoiceDetail(q,i){
-      const base=(q.reasons&&q.reasons[i])?q.reasons[i]:'';
-      /* Only attach a definition the choice actually names, and only if the
-         existing rationale has not already explained that same term. */
-      const low=String(q.choices[i]||'').toLowerCase();
-      const hits=asSearch(q.choices[i],8).filter(h=>h.e.kind==='glossary');
-      const g=hits.map(h=>h.e).find(e=>low.includes(e.title.toLowerCase()))||null;
-      let extra='';
-      if(g&&!base.toLowerCase().includes(g.title.toLowerCase())){
-        extra=g.title+': '+g.body;
-      }
-      return {text:q.choices[i],reason:base,extra:extra,term:g?g.title:''};
-    }
-
+    const qxWhy=r=>String(r||'').replace(/^\s*Correct[.!:]?\s*/i,'');
     function qxExplainHTML(q,chosen,zoneId){
       if(!q)return '';
-      const correct=chosen===q.correct;
-      const w=qxWalkthrough(q);
-      const openAttr=(chosen!==undefined&&!correct)?' open':'';
-      const steps=w.steps.length?`<div class="qx-block"><h4>How to think it through</h4>${w.model?`<p class="qx-model">${esc(w.model)}</p>`:''}<ol class="qx-steps">${w.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`:'';
-      const concept=`<div class="qx-block"><h4>What this question is really testing</h4><p><strong>${esc(w.concept)}</strong>${w.conceptDef?' — '+esc(w.conceptDef):''}</p></div>`;
-      const rule=w.rule?`<div class="qx-block qx-rule"><h4>The rule that decides it</h4><p>${esc(w.rule)}</p></div>`:'';
-      const trap=w.trap?`<div class="qx-block qx-trap"><h4>Where people go wrong</h4><p>${esc(w.trap)}</p></div>`:'';
-      const choices=`<div class="qx-block"><h4>Every choice, explained</h4>${q.choices.map((c,i)=>{
-        const d=qxChoiceDetail(q,i);
-        const isC=i===q.correct,isX=i===chosen&&!isC;
-        return `<div class="qx-choice ${isC?'ok':''} ${isX?'no':''}"><strong>${letters[i]} · ${isC?'Correct':'Incorrect'}${isX?' · you picked this':''}</strong><p>${esc(d.reason)}</p>${d.extra?`<p class="qx-extra">${esc(d.extra)}</p>`:''}</div>`;
-      }).join('')}</div>`;
-      const srcs=w.sources.length?`<div class="qx-src-row">${w.sources.map(s=>`<button class="qx-src" type="button" data-action="as-jump" data-target="${esc(s.target)}" data-id="${esc(s.id||'')}" data-term="${esc(s.term||'')}">${esc(s.title)}</button>`).join('')}</div>`:'';
-      const drillBtn=`<button class="soft-btn qx-drill-btn" data-action="drill-start" data-qid="${esc(q.id)}">↻ Drill this concept — keep giving me similar questions</button>`;
-      return `<details class="qx"${openAttr}><summary>${correct?'Explain this in depth':'Explain this in depth — why you missed it'}</summary><div class="qx-body">${concept}${steps}${rule}${trap}${choices}${srcs}${drillBtn}<div data-drill-zone="${esc(zoneId||q.id)}"></div></div></details>`;
+      const answered=chosen!==undefined,right=chosen===q.correct,lesson=qxLessonFor(q);
+      const row=i=>{
+        const ok=i===q.correct,mine=i===chosen,m=qxMeaning(q.choices[i]);
+        return `<div class="qz-opt ${ok?'ok':'no'}${mine?' mine':''}"><div class="qz-opt-head"><span class="qz-letter">${letters[i]}</span><strong>${esc(q.choices[i])}</strong>${mine?`<span class="qz-tag">${ok?'Your answer ✓':'Your answer'}</span>`:''}</div>${m?`<p class="qz-mean"><b>What it is:</b> ${esc(m.def)}</p>`:''}<p class="qz-why"><b>${ok?'Why it’s right:':'Why it’s wrong:'}</b> ${esc(ok?qxWhy(q.reasons[i]):q.reasons[i])}</p></div>`;
+      };
+      const others=q.choices.map((_,i)=>i).filter(i=>i!==q.correct).map(row).join('');
+      const head=answered?`<div class="qz-result ${right?'ok':'no'}">${right?'✓ Correct':`✗ Not quite. The answer is ${letters[q.correct]}.`}</div>`:'';
+      const lessonBtn=lesson?`<button class="qx-src" type="button" data-action="as-jump" data-target="lesson" data-id="${esc(lesson.id)}">📖 Review: ${esc(lesson.title)}</button>`:'';
+      const drillBtn=`<button class="qx-src" type="button" data-action="drill-start" data-qid="${esc(q.id)}">↻ Drill similar questions</button>`;
+      return `<section class="qz">${head}<h4>Answer</h4>${row(q.correct)}<h4>The other choices</h4>${others}${q.takeaway?`<p class="qz-key"><b>Remember:</b> ${esc(q.takeaway)}</p>`:''}<div class="qz-foot">${lessonBtn}${drillBtn}</div><div data-drill-zone="${esc(zoneId||q.id)}"></div></section>`;
     }
 
     /* ---------------- repetition drill: keep serving questions on one concept ---------------- */
@@ -5506,7 +5495,7 @@
       else if(a==='glossary-domain'){glossaryFilter=btn.dataset.domain;renderGlossary();}
       else if(a==='open-lookup')openLookup();
       else if(a==='goto-glossary'){glossarySearch=lookupSearch;closeDialog();go('glossary');}
-      else if(a==='drill-start')drillStart(btn.dataset.qid,(btn.closest('.qx-body')?.querySelector('[data-drill-zone]')?.getAttribute('data-drill-zone'))||btn.dataset.qid);
+      else if(a==='drill-start')drillStart(btn.dataset.qid,(btn.closest('.qz')?.querySelector('[data-drill-zone]')?.getAttribute('data-drill-zone'))||btn.dataset.qid);
       else if(a==='drill-answer')drillAnswer(btn.dataset.index);
       else if(a==='drill-next')drillNext();
       else if(a==='drill-exit')drillExit();
