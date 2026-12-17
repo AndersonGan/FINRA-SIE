@@ -6,7 +6,10 @@ A self-contained FINRA SIE exam prep app in a single `index.html` file. It has n
 
 - **29 lessons** in 13 modules, weighted to the official SIE content outline: Capital Markets 16%, Products & Risk 44%, Trading & Accounts 31%, Regulatory Framework 9%.
 - **538 original practice questions.** Each answer choice has its own rationale, and correct answers are spread evenly across A–D.
-- **Five full-length 75-question mock exams** that share no questions with each other, plus unlimited randomized forms. Mocks have a question map, flags, answer strike-out, and keyboard shortcuts. They auto-save, so you can pause and resume them.
+- **Five full-length 75-question mock exams** that share no questions with each other, plus unlimited randomized forms. Mocks 4 and 5 are **sealed**: their questions are kept out of every quiz, lesson and drill until you take them, so they give a clean score. Each mock report says how many questions were new to you and your score on those. Mocks have a question map, flags, answer strike-out, and keyboard shortcuts. They auto-save, so you can pause and resume them.
+- **Projected score** based on your first answer to recent questions in each domain, weighted like the exam, plus your last two mocks. It shows a likely range against the 70 needed to pass. Repeat answers and lessons you've only opened don't raise it.
+- **Spaced review of misses.** A missed question leaves the review queue only after you answer it correctly on two different days.
+- **Seen tracking.** The app tracks which questions you've answered, and the quiz builder can draw only from questions you haven't seen.
 - **Chapter quizzes** that draw a fresh sample from each chapter's question pool on every attempt.
 - **Spaced-repetition flashcards and a glossary**, both built from 207 terms.
 - **Other tools:** formulas, calculators, a study planner with a test-date countdown, analytics, an offline study assistant, and read-aloud.
@@ -35,3 +38,5 @@ All content lives in `index.html`, in the `<script>` block:
 - `extraBank`, `chapterPoolQuestions` and `expansionQuestions` hold the practice bank. `C(id, lessonId, topic, difficulty, stem, choices, correct, reasons, takeaway)` tags a question to a chapter.
 - `balanceAnswerKey()` shuffles where the correct answer appears, so you can write questions with the answer in any position. If you change answer positions in a way that would break saved answers, bump `BANK_VERSION`.
 - `RULE_UPDATES` holds the "What changed" cards on the home page.
+- `FORM_IDS` builds the fixed mock forms. The last `SEALED_FORMS` forms come first from questions outside every lesson quiz, and `practicePool()` hides them until the form is taken. Use `practicePool()`, not `practiceQuestions`, for anything a student practices from.
+- `readinessModel()` computes the projected score; `markMissed()` and `markReviewCorrect()` run the review schedule.

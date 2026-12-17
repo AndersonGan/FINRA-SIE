@@ -796,6 +796,14 @@
     @media (max-width:780px){ .exam-date-card { align-items:stretch; } .date-field input { width:100%; } .strike-btn { flex-basis:36px; } }
     .exam-live .as-launcher, .exam-live .as-panel { display:none !important; }
     @media (max-width:780px){ .rule-watch .section-title { flex-wrap:wrap; } .rule-watch .section-title > div { flex:1 1 100%; } }
+      .quiz-live .as-launcher, .quiz-live .tts-player { bottom:var(--dock-clear,104px); }
+    @media (max-width: 780px) { .quiz-live .as-launcher, .quiz-live .tts-player { bottom:var(--dock-clear,calc(160px + env(safe-area-inset-bottom))); } }
+    .readiness-card .ready-note { margin:4px 0 12px; font-size:12px; color:#b9d3cf; text-align:center; }
+    .readiness-card .ready-cta { display:flex; margin:0 auto 14px; font-size:13px; }
+    .score-ring small { letter-spacing:.02em; }
+    .mock-seen { margin-top:4px; font-size:12px; color:var(--muted); }
+    .fresh-line { margin-top:8px; font-size:13px; }
+    .fresh-line b { font-weight:750; color:var(--ink); }
   </style>
 </head>
 <body>
@@ -2847,15 +2855,15 @@
       const tagged=expansionQuestions.filter(q=>q.lessonId===lesson.id).map(q=>q.id);
       return [...new Set([...mapped,...tagged])];
     };
-    const lessonQuizIds=(lesson,count=8)=>shuffle(lessonPoolIds(lesson)).slice(0,count);
+    const lessonQuizIds=(lesson,count=8)=>shuffle(lessonPoolIds(lesson).filter(id=>!sealedIds().has(id))).slice(0,count);
     const moduleQuizIds=(module,count=16)=>{
       const ids=[...new Set(module.lessons.flatMap(l=>lessonQuizIds(l,8)))];
-      const fill=practiceQuestions.filter(q=>q.domain===module.domain&&!ids.includes(q.id)).map(q=>q.id);
+      const fill=practicePool().filter(q=>q.domain===module.domain&&!ids.includes(q.id)).map(q=>q.id);
       return [...ids,...fill].slice(0,count);
     };
 
     const STORAGE_KEY='sie-compass-state-v1';
-    const defaultState={theme:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light',completedLessons:[],quizHistory:[],missedIds:[],cardRatings:{},plan:'standard',completedTasks:[],lastLesson:'l1',timeSeconds:0,lastExam:null,diagnosticScore:null,srs:{},examHistory:[],ttsRate:.96,ttsVoice:'profile:maya',quizDraft:null,lessonMastery:{},examDraft:null,examDate:'',bankVersion:BANK_VERSION};
+    const defaultState={theme:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light',completedLessons:[],quizHistory:[],missedIds:[],reviewMeta:{},cardRatings:{},plan:'standard',completedTasks:[],lastLesson:'l1',timeSeconds:0,lastExam:null,diagnosticScore:null,srs:{},examHistory:[],ttsRate:.96,ttsVoice:'profile:maya',quizDraft:null,lessonMastery:{},examDraft:null,examDate:'',bankVersion:BANK_VERSION};
     function migrateState(st){
       // Answer choices were rebalanced in bank v2, so saved index-based answers from older versions are stale.
       if(st.bankVersion!==BANK_VERSION){st.quizDraft=null;st.examDraft=null;if(st.lastExam&&st.lastExam.order){delete st.lastExam.order;delete st.lastExam.answers;}st.bankVersion=BANK_VERSION;}
@@ -2890,18 +2898,47 @@
     function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('show'),2400);}
     function formatTime(seconds){const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60);return h?`${h}h ${m}m`:`${Math.max(1,m)}m`;}
     function formatClock(seconds){const m=Math.floor(Math.max(0,seconds)/60),s=Math.max(0,seconds)%60;return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
-    function domainResults(domain){
-      const results=state.quizHistory.flatMap(h=>h.results||[]).filter(r=>r.domain===domain);
-      return {correct:results.filter(r=>r.correct).length,total:results.length,accuracy:percent(results.filter(r=>r.correct).length,results.length)};
+    // ---- Evidence model: questions seen, first-try accuracy, projection, spaced review ----
+    let _attemptCache=null;
+    function attemptLog(){
+      const h=state.quizHistory,key=h.length+'|'+(h.length?h[h.length-1].date:'');
+      if(_attemptCache&&_attemptCache.key===key)return _attemptCache;
+      const first=new Map(),order=[];
+      h.forEach(s=>(s.results||[]).forEach(r=>{if(r.skipped||first.has(r.id))return;const x={id:r.id,domain:r.domain,topic:r.topic,correct:Boolean(r.correct),date:s.date};first.set(r.id,x);order.push(x);}));
+      _attemptCache={key,first,order};return _attemptCache;
     }
+    const seenIds=()=>attemptLog().first;
+    function seenCount(){const f=seenIds();return practiceQuestions.filter(q=>f.has(q.id)).length;}
+    function firstTryStats(domain){const xs=attemptLog().order.filter(r=>!domain||r.domain===domain);const c=xs.filter(r=>r.correct).length;return {correct:c,total:xs.length,accuracy:percent(c,xs.length)};}
+    function domainResults(domain){return firstTryStats(domain);}
     function completion(){return percent(state.completedLessons.length,allLessons.length);}
-    function readiness(){
-      const all=state.quizHistory.flatMap(h=>h.results||[]),accuracy=percent(all.filter(r=>r.correct).length,all.length);
-      const evidence=state.lastExam?.percent ?? state.diagnosticScore ?? accuracy;
-      const score=Math.round(completion()*.35+accuracy*.45+evidence*.20);
-      return clamp(score,0,99);
+    const READY_WINDOW=40,READY_MIN=10;
+    function readinessModel(){
+      const order=attemptLog().order,per={};let n=0,c=0;
+      Object.keys(DOMAINS).forEach(d=>{const xs=order.filter(r=>r.domain===d).slice(-READY_WINDOW);per[d]={n:xs.length,c:xs.filter(r=>r.correct).length};n+=per[d].n;c+=per[d].c;});
+      const mocks=(state.examHistory||[]).slice(-2),mockAvg=mocks.length?mocks.reduce((t,m)=>t+(m.freshPercent??m.percent),0)/mocks.length:null;
+      if(n<READY_MIN&&mockAvg==null)return {score:null,n,per,mockAvg:null,needed:READY_MIN-n};
+      const overall=n?c/n:mockAvg/100;
+      let practice=0;Object.entries(DOMAINS).forEach(([d,D])=>{const x=per[d];practice+=D.weight/100*((x.c+overall*4)/(x.n+4));});
+      const p=mockAvg==null?practice:n?practice*.6+mockAvg/100*.4:mockAvg/100;
+      const evidence=n+mocks.length*75,margin=Math.round(clamp(1.96*Math.sqrt(p*(1-p)/Math.max(evidence,1))*100,4,20));
+      const score=clamp(Math.round(p*100),0,100);
+      return {score,low:clamp(score-margin,0,100),high:clamp(score+margin,0,100),n,per,mockAvg:mockAvg==null?null:Math.round(mockAvg)};
     }
-    function readinessLabel(score=readiness()){return score>=78?'Mock-ready trend':score>=62?'Closing gaps':score>=40?'Building command':'Foundation stage';}
+    function readiness(){return readinessModel().score??0;}
+    function readinessLabel(score){const m=readinessModel();if(m.score==null)return 'Not enough evidence yet';const s=score===undefined?m.score:score;return s>=80?'Pass range with margin':s>=70?'Borderline pass range':s>=60?'Closing gaps':'Building foundation';}
+    // A miss leaves review only after correct answers on two different days.
+    const REVIEW_CLEAR=2;
+    function nextStudyDay(){const t=new Date();t.setHours(24,0,0,0);return t.getTime();}
+    function reviewMetaFor(id){return (state.reviewMeta&&state.reviewMeta[id])||{streak:0,due:0};}
+    function dueReviewIds(){const now=Date.now();return state.missedIds.filter(id=>reviewMetaFor(id).due<=now);}
+    function markMissed(id){if(!state.missedIds.includes(id))state.missedIds.push(id);state.reviewMeta={...(state.reviewMeta||{}),[id]:{streak:0,due:Date.now()}};}
+    function markReviewCorrect(id){
+      if(!state.missedIds.includes(id))return;const m=reviewMetaFor(id);if(m.due>Date.now())return;
+      const streak=(m.streak||0)+1;state.reviewMeta={...(state.reviewMeta||{})};
+      if(streak>=REVIEW_CLEAR){state.missedIds=state.missedIds.filter(x=>x!==id);delete state.reviewMeta[id];}
+      else state.reviewMeta[id]={streak,due:nextStudyDay()};
+    }
     function weakDomain(){
       const attempted=Object.keys(DOMAINS).map(id=>({id,...domainResults(id)})).filter(x=>x.total);
       return attempted.length?attempted.sort((a,b)=>a.accuracy-b.accuracy)[0].id:'d2';
@@ -3022,8 +3059,11 @@
         input.value=index>=0?`${index+1}/${allLessons.length}`:'';
       }else input.value='';
     }
+    // Keep floating buttons (Ask, read-aloud) above the quiz dock wherever the dock sits.
+    function syncDockClearance(){const dock=document.querySelector('.quiz-live .quiz-action-dock');if(!dock){document.body.style.removeProperty('--dock-clear');return;}const top=dock.getBoundingClientRect().top;if(top>0)document.body.style.setProperty('--dock-clear',Math.max(22,Math.round(innerHeight-top+12))+'px');}
+    addEventListener('resize',()=>requestAnimationFrame(syncDockClearance));
     function render(){
-      updateChrome();document.body.classList.toggle('exam-live',view==='exam'&&Boolean(activeExam&&!activeExam.report));const renderers={home:renderHome,dashboard:renderDashboard,course:renderCourse,guide:renderGuide,lesson:renderLesson,quiz:renderQuiz,flashcards:renderFlashcards,review:renderReview,exam:renderExam,formulas:renderFormulas,calculators:renderCalculators,glossary:renderGlossary,planner:renderPlanner,analytics:renderAnalytics};
+      updateChrome();document.body.classList.toggle('exam-live',view==='exam'&&Boolean(activeExam&&!activeExam.report));document.body.classList.toggle('quiz-live',view==='quiz'&&Boolean(activeQuiz));requestAnimationFrame(syncDockClearance);const renderers={home:renderHome,dashboard:renderDashboard,course:renderCourse,guide:renderGuide,lesson:renderLesson,quiz:renderQuiz,flashcards:renderFlashcards,review:renderReview,exam:renderExam,formulas:renderFormulas,calculators:renderCalculators,glossary:renderGlossary,planner:renderPlanner,analytics:renderAnalytics};
       (renderers[view]||renderHome)();syncCourseJump();$('#main').classList.remove('view-enter');void $('#main').offsetWidth;$('#main').classList.add('view-enter');
     }
     function weightCards(showProgress=false){return Object.entries(DOMAINS).map(([id,d])=>`
@@ -3043,14 +3083,14 @@
     ];
     const RULE_UPDATE_IDS=['v401','n410','v407','v316','v320','v247','v248','v246','v402','v403','v406','v416','v328','v319'];
     function renderHome(){
-      const r=readiness(),next=nextLesson();$('#topEyebrow').textContent='SIE study system';$('#topTitle').textContent='Build exam confidence, one decision at a time.';
+      const r=readiness(),rm=readinessModel(),next=nextLesson();$('#topEyebrow').textContent='SIE study system';$('#topTitle').textContent='Build exam confidence, one decision at a time.';
       $('#main').innerHTML=`
         <section class="hero">
           <div><div class="eyebrow">FINRA SIE · focused preparation</div><h1>Know the rule. See the trap. Make the call.</h1><p>A complete, offline study system: 29 long-form lessons with case-based mastery labs, ${practiceQuestions.length} original practice questions, module and domain benchmarks, spaced-repetition cards, a searchable glossary, calculators and ${MOCK_FORMS} full-length 75-question mock exams plus unlimited randomized forms.</p>
             <div class="hero-actions">${next?`<button class="primary-btn" data-action="open-lesson" data-id="${next.id}">${state.completedLessons.length?'Resume studying':'Start the course'} →</button>`:`<button class="primary-btn" data-view="review">Course complete · review misses →</button>`}<button class="soft-btn" data-view="planner">Choose a study plan</button></div>
             <div class="hero-note"><span>75 scored questions</span><span>105 minutes</span><span>70 scaled passing score</span><span>5 unidentified pretest items (80 presented)</span>${state.examDate?`<span>${esc(examCountdownText())}</span>`:''}</div>
           </div>
-          <aside class="readiness-card"><div class="label">Directional readiness</div><div class="score-ring" style="--score:${r}"><span>${r}<small>of 100</small></span></div><div class="mini-metrics"><div><strong>${completion()}%</strong><span>Course</span></div><div><strong>${state.missedIds.length}</strong><span>Review queue</span></div><div><strong>${state.quizHistory.length}</strong><span>Sessions</span></div></div></aside>
+          <aside class="readiness-card"><div class="label">Projected score</div>${rm.score==null?`<div class="score-ring" style="--score:0"><span>—<small>No data yet</small></span></div><p class="ready-note">Answer ${rm.needed} more question${rm.needed===1?'':'s'} to see your projection.</p><button class="primary-btn ready-cta" data-action="start-diagnostic">Take the 12-question diagnostic →</button>`:`<div class="score-ring" style="--score:${rm.score}"><span>${rm.score}%<small>${rm.low}–${rm.high}% range</small></span></div><p class="ready-note">${esc(readinessLabel())} · 70 to pass</p>`}<div class="mini-metrics"><div><strong>${completion()}%</strong><span>Course</span></div><div><strong>${dueReviewIds().length}</strong><span>Review due</span></div><div><strong>${seenCount()}</strong><span>Qs seen</span></div></div></aside>
         </section>
         <section class="section"><div class="section-title"><div><div class="eyebrow">Official blueprint</div><h2>Study in the proportions the exam uses</h2><p>Products and risks receives the most teaching and practice because it represents 44% of scored questions.</p></div></div><div class="grid grid-4">${weightCards(false)}</div></section>
         <section class="section rule-watch"><div class="section-title"><div><div class="eyebrow">Rule watch · audited ${esc(RULE_AUDIT_DATE)}</div><h2>What changed for 2026—and what older prep books get wrong</h2><p>The exam follows FINRA’s current rules. These updates are built into the lessons, glossary and question bank.</p></div><button class="primary-btn" data-action="drill-2026">Drill the updates →</button></div>
@@ -3064,13 +3104,13 @@
         ${sourceNote()}`;
     }
     function renderDashboard(){
-      const r=readiness(),all=state.quizHistory.flatMap(h=>h.results||[]),acc=percent(all.filter(x=>x.correct).length,all.length),rec=topRecommendation(),next=nextLesson();
+      const r=readiness(),rm=readinessModel(),ft=firstTryStats(),all=state.quizHistory.flatMap(h=>h.results||[]).filter(x=>!x.skipped),acc=percent(all.filter(x=>x.correct).length,all.length),rec=topRecommendation(),next=nextLesson();
       $('#topEyebrow').textContent='Performance center';$('#topTitle').textContent='Your next best move, backed by evidence.';
-      $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Dashboard</div><h1>${readinessLabel(r)}</h1><p>Your readiness score blends lesson completion, practice accuracy and diagnostic/mock evidence. It is directional—not a prediction.</p></div>${next?`<button class="primary-btn" data-action="open-lesson" data-id="${next.id}">Continue: ${esc(next.title)}</button>`:`<button class="primary-btn" data-view="exam">Course complete · take a mock →</button>`}</div>
+      $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Dashboard</div><h1>${readinessLabel(r)}</h1><p>Your projection uses your first answer to recent questions in each domain, weighted like the exam, plus your latest mock scores. Repeat answers and lessons you've only opened don't push it up.</p></div>${next?`<button class="primary-btn" data-action="open-lesson" data-id="${next.id}">Continue: ${esc(next.title)}</button>`:`<button class="primary-btn" data-view="exam">Course complete · take a mock →</button>`}</div>
         <div class="grid grid-4">
-          <article class="card metric-card"><span class="metric-label">Readiness</span><strong class="metric-value">${r}/100</strong><span class="metric-sub">${readinessLabel(r)}</span></article>
+          <article class="card metric-card"><span class="metric-label">Projected score</span><strong class="metric-value">${rm.score==null?'—':rm.score+'%'}</strong><span class="metric-sub">${rm.score==null?`Answer ${rm.needed} more to unlock`:`${rm.low}–${rm.high}% likely · 70 to pass`}</span></article>
           <article class="card metric-card"><span class="metric-label">Course complete</span><strong class="metric-value">${completion()}%</strong><span class="metric-sub">${state.completedLessons.length} of ${allLessons.length} lessons</span></article>
-          <article class="card metric-card"><span class="metric-label">Practice accuracy</span><strong class="metric-value">${all.length?acc+'%':'—'}</strong><span class="metric-sub">${all.length} answered questions</span></article>
+          <article class="card metric-card"><span class="metric-label">First-try accuracy</span><strong class="metric-value">${ft.total?ft.accuracy+'%':'—'}</strong><span class="metric-sub">${seenCount()} of ${practiceQuestions.length} questions seen${all.length>ft.total?` · ${acc}% with repeats`:''}</span></article>
           <article class="card metric-card"><span class="metric-label">Focused time</span><strong class="metric-value">${formatTime(state.timeSeconds)}</strong><span class="metric-sub">Stored on this device</span></article>
         </div>
         <section class="section grid grid-3">
@@ -3078,7 +3118,7 @@
           <article class="card"><span class="tag">Active plan</span><h2 style="margin-top:12px">${planConfig[state.plan].name}</h2><p>${planConfig[state.plan].description}</p><button class="soft-btn" style="margin-top:17px" data-view="planner">Open planner</button></article>
         </section>
         <section class="section"><div class="section-title"><div><h2>Domain command</h2><p>Completion weighted against the official blueprint.</p></div><button class="soft-btn" data-view="analytics">Full analytics</button></div><div class="grid grid-4">${weightCards(true)}</div></section>
-        <section class="section grid grid-2"><article class="card"><h3>Review queue</h3><p>${state.missedIds.length?`${state.missedIds.length} missed questions are queued with weakest-domain items first.`:'No misses yet. A diagnostic gives the system evidence to work with.'}</p><button class="soft-btn" style="margin-top:15px" data-view="review">Open smart review</button></article><article class="card"><h3>Mock evidence</h3><p>${state.lastExam?`Latest practice score: ${state.lastExam.percent}%. Use the domain report to remediate before another attempt.`:'Take the full mock after core lessons and at least two domain checkpoints.'}</p><button class="soft-btn" style="margin-top:15px" data-view="exam">${state.lastExam?'Review mock report':'View mock setup'}</button></article></section>${sourceNote()}`;
+        <section class="section grid grid-2"><article class="card"><h3>Review queue</h3><p>${state.missedIds.length?`${dueReviewIds().length} due now, ${state.missedIds.length-dueReviewIds().length} coming back later. A miss clears after you get it right on two different days.`:'No misses yet. A diagnostic gives the system evidence to work with.'}</p><button class="soft-btn" style="margin-top:15px" data-view="review">Open smart review</button></article><article class="card"><h3>Mock evidence</h3><p>${state.lastExam?`Latest practice score: ${state.lastExam.percent}%. Use the domain report to remediate before another attempt.`:'Take the full mock after core lessons and at least two domain checkpoints.'}</p><button class="soft-btn" style="margin-top:15px" data-view="exam">${state.lastExam?'Review mock report':'View mock setup'}</button></article></section>${sourceNote()}`;
     }
     function moduleRow(m,index){
       const done=m.lessons.filter(l=>state.completedLessons.includes(l.id)).length,p=percent(done,m.lessons.length),d=DOMAINS[m.domain];
@@ -3113,7 +3153,7 @@
     }
     function lessonQuestion(lesson){
       const ids=lessonQuestionMap[lesson.id]||[];
-      return practiceQuestions.find(q=>q.id===ids[0])||practiceQuestions.find(q=>q.domain===lesson.domain);
+      return practiceQuestions.find(q=>q.id===ids[0])||practicePool().find(q=>q.domain===lesson.domain);
     }
     function renderLesson(){
       const lesson=allLessons.find(l=>l.id===selectedLesson)||allLessons[0],lessonIndex=allLessons.findIndex(l=>l.id===lesson.id),previous=allLessons[lessonIndex-1]||null,next=allLessons[lessonIndex+1]||null,m=modules.find(x=>x.id===lesson.moduleId),depth=lessonDepth[lesson.id],lab=lessonLabs[lesson.id],q=lessonQuestion(lesson),quizIds=lessonQuizIds(lesson),done=state.completedLessons.includes(lesson.id),mastery=state.lessonMastery?.[lesson.id]||null;
@@ -3142,11 +3182,12 @@
     }
 
     function quizPool(domain='mixed',difficulty='all'){
-      return practiceQuestions.filter(q=>(domain==='mixed'||q.domain===domain)&&(difficulty==='all'||q.difficulty===difficulty));
+      return practicePool().filter(q=>(domain==='mixed'||q.domain===domain)&&(difficulty==='all'||q.difficulty===difficulty));
     }
-    function startQuiz({domain='mixed',difficulty='all',timed=false,count=10,kind='quiz',ids=null,lessonId=null,moduleId=null}={}){
-      let pool=ids?practiceQuestions.filter(q=>ids.includes(q.id)):quizPool(domain,difficulty);
-      if(kind==='diagnostic') pool=[...shuffle(qD1).slice(0,2),...shuffle(qD2).slice(0,5),...shuffle(qD3).slice(0,4),...shuffle(qD4).slice(0,1)];
+    function startQuiz({domain='mixed',difficulty='all',timed=false,count=10,kind='quiz',ids=null,lessonId=null,moduleId=null,unseen=false}={}){
+      let pool=ids?practicePool().filter(q=>ids.includes(q.id)):quizPool(domain,difficulty);
+      if(kind==='diagnostic') pool=[...shuffle(qD1.filter(isOpenQuestion)).slice(0,2),...shuffle(qD2.filter(isOpenQuestion)).slice(0,5),...shuffle(qD3.filter(isOpenQuestion)).slice(0,4),...shuffle(qD4.filter(isOpenQuestion)).slice(0,1)];
+      if(unseen){const f=seenIds();pool=pool.filter(q=>!f.has(q.id));if(!pool.length)return toast('You have already seen every question in that pool');}
       if(!pool.length)return toast('No questions match those filters');
       activeQuiz={kind,domain,questions:shuffle(pool).slice(0,Math.min(count,pool.length)),index:0,answers:{},remaining:Math.min(count,pool.length)*60,timed,started:Date.now(),lessonId,moduleId};
       view='quiz';state.quizDraft=serializeQuiz(activeQuiz);save();history.replaceState(null,'','#quiz');render();$('#main').focus({preventScroll:true});if(timed)setCountdown('quiz');
@@ -3176,8 +3217,8 @@
         const draft=restoreQuizDraft();
         if(state.quizDraft&&!draft){state.quizDraft=null;save();}
         const resume=draft?`<article class="card resume-card"><span class="tag gold">Saved set</span><h2 style="margin-top:10px">Continue question ${draft.index+1} of ${draft.questions.length}</h2><p>${Object.keys(draft.answers).length} answered${draft.timed?` · ${formatClock(draft.remaining)} remaining`:''}. Your place is stored on this device.</p><div class="resume-meta">${draft.lessonId?'Lesson mastery check':draft.moduleId?'Module checkpoint':draft.kind==='diagnostic'?'Diagnostic assessment':'Practice set'}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="primary-btn" data-action="resume-quiz">Resume saved set →</button><button class="soft-btn" data-action="discard-quiz">Discard saved set</button></div></article>`:'';
-        $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Quiz mode · ${practiceQuestions.length} original questions</div><h1>Targeted practice with full rationales.</h1><p>Build anything from a 10-question concept check to a 50-question endurance drill. Every answer choice is explained, and misses automatically enter your review queue. The pool includes 100 fresh, chapter-grounded questions; every new set is shuffled.</p></div><button class="soft-btn" data-action="start-diagnostic">Take 12-question diagnostic</button></div>${resume}
-          <article class="card setup-card"><h2>Build a custom practice set</h2><p>Select a domain, difficulty and length. Mixed sets interleave concepts; focused sets isolate a weak area. Every start draws a fresh randomized set from the matching pool.</p><div class="control-grid"><div class="field"><label for="quizDomain">Domain</label><select id="quizDomain"><option value="mixed">Mixed comprehensive pool</option>${Object.entries(DOMAINS).map(([id,d])=>`<option value="${id}">${esc(d.short)} (${d.weight}%)</option>`).join('')}</select></div><div class="field"><label for="quizDifficulty">Difficulty</label><select id="quizDifficulty"><option value="all">All difficulties</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div><div class="field"><label for="quizCount">Questions</label><select id="quizCount"><option value="10">10 · concept check</option><option value="20" selected>20 · focused drill</option><option value="30">30 · exam sprint</option><option value="50">50 · endurance set</option></select></div></div><div class="toggle-row"><div><strong id="quizTimedLabel">Timed mode</strong><p style="font-size:12px">One minute per question. Explanations appear after each answer and the timer keeps running, so use this for pacing only after you know the content.</p></div><label class="switch"><input id="quizTimed" type="checkbox" aria-labelledby="quizTimedLabel"><span class="slider"></span></label></div><button class="primary-btn" style="margin-top:17px" data-action="start-custom-quiz">Start selected set →</button></article>
+        $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Quiz mode · ${practiceQuestions.length} original questions · ${practicePool().filter(q=>!seenIds().has(q.id)).length} you haven't seen</div><h1>Targeted practice with full rationales.</h1><p>Build anything from a 10-question concept check to a 50-question endurance drill. Every answer choice is explained, and misses automatically enter your review queue. The pool includes 100 fresh, chapter-grounded questions; every new set is shuffled.</p></div><button class="soft-btn" data-action="start-diagnostic">Take 12-question diagnostic</button></div>${resume}
+          <article class="card setup-card"><h2>Build a custom practice set</h2><p>Select a domain, difficulty and length. Mixed sets interleave concepts; focused sets isolate a weak area. Every start draws a fresh randomized set from the matching pool.</p><div class="control-grid"><div class="field"><label for="quizDomain">Domain</label><select id="quizDomain"><option value="mixed">Mixed comprehensive pool</option>${Object.entries(DOMAINS).map(([id,d])=>`<option value="${id}">${esc(d.short)} (${d.weight}%)</option>`).join('')}</select></div><div class="field"><label for="quizDifficulty">Difficulty</label><select id="quizDifficulty"><option value="all">All difficulties</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div><div class="field"><label for="quizSource">Which questions</label><select id="quizSource"><option value="all">Any question</option><option value="unseen">Only ones I haven't seen</option></select></div><div class="field"><label for="quizCount">Questions</label><select id="quizCount"><option value="10">10 · concept check</option><option value="20" selected>20 · focused drill</option><option value="30">30 · exam sprint</option><option value="50">50 · endurance set</option></select></div></div><div class="toggle-row"><div><strong id="quizTimedLabel">Timed mode</strong><p style="font-size:12px">One minute per question. Explanations appear after each answer and the timer keeps running, so use this for pacing only after you know the content.</p></div><label class="switch"><input id="quizTimed" type="checkbox" aria-labelledby="quizTimedLabel"><span class="slider"></span></label></div><button class="primary-btn" style="margin-top:17px" data-action="start-custom-quiz">Start selected set →</button></article>
           <section class="quiz-presets" aria-label="Practice presets"><button class="quiz-preset" data-action="preset-quiz" data-count="10"><span class="tag green">Untimed</span><strong>Concept check</strong><span>10 mixed questions for a fast retrieval session.</span></button><button class="quiz-preset" data-action="preset-quiz" data-count="20"><span class="tag">Untimed</span><strong>Application drill</strong><span>20 mixed questions with time to study every rationale.</span></button><button class="quiz-preset" data-action="preset-quiz" data-count="30" data-timed="true"><span class="tag gold">Timed</span><strong>Exam sprint</strong><span>30 questions in 30 minutes to build decision speed.</span></button><button class="quiz-preset" data-action="preset-quiz" data-count="50" data-timed="true"><span class="tag coral">Timed</span><strong>Endurance set</strong><span>50 questions in 50 minutes before a full mock.</span></button></section>
           <section class="section"><div class="section-title"><div><h2>Official-weight domain benchmarks</h2><p>Each benchmark uses the same scored-question count as that domain on the 75-question SIE blueprint.</p></div></div><div class="grid grid-4">${Object.entries(DOMAINS).map(([id,d])=>{const s=domainResults(id);return `<article class="card"><span class="tag" style="color:${d.color}">${d.weight}% domain</span><h3 style="margin-top:12px">${esc(d.short)}</h3><p>${s.total?`${s.accuracy}% across ${s.total} answers`:'No practice evidence yet'}</p><div class="benchmark-meta">Benchmark length: ${d.count} questions</div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:14px"><button class="primary-btn" data-action="domain-benchmark" data-domain="${id}" data-count="${d.count}">Run benchmark</button><button class="soft-btn" data-action="start-domain-quiz" data-domain="${id}">Quick 10</button></div></article>`}).join('')}</div></section>${sourceNote()}`;return;
       }
@@ -3188,11 +3229,10 @@
       $('#main').innerHTML=`<div class="quiz-shell quiz-session"><div class="quiz-top"><div class="quiz-progress"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>${kindLabel} · question ${s.index+1} of ${s.questions.length}</span><span>${answered} answered</span></div><div class="bar" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="${s.questions.length}" aria-valuenow="${s.index+1}"><span style="width:${percent(s.index+1,s.questions.length)}%"></span></div></div>${s.timed?`<div class="timer" id="timer" role="timer" aria-label="Time remaining">${formatClock(s.remaining)}</div>`:''}</div>${scopeNotice}${quizQuestionMarkup(s)}<div class="quiz-actions quiz-action-dock" role="region" aria-label="Quiz navigation"><button class="soft-btn" data-action="exit-quiz">Save &amp; exit</button><span class="quiz-dock-status">${hasAnswer?'<strong>Answer recorded</strong>Enter also continues':'<strong>Choose an answer</strong>Use keys 1–4'}</span><button class="primary-btn" data-action="next-quiz" ${hasAnswer?'':'disabled'}>${nextLabel} →</button></div></div>`;
     }
     function recordResults(session,kind){
-      const results=session.questions.map(q=>({id:q.id,domain:q.domain,topic:q.topic,correct:session.answers[q.id]===q.correct}));
+      const results=session.questions.map(q=>{const a=session.answers[q.id];return {id:q.id,domain:q.domain,topic:q.topic,correct:a===q.correct,...(a===undefined?{skipped:true}:{})};});
       const correct=results.filter(r=>r.correct).length;
       state.quizHistory.push({date:new Date().toISOString(),kind,score:correct,total:results.length,results,lessonId:session.lessonId||null,moduleId:session.moduleId||null});
-      results.filter(r=>!r.correct).forEach(r=>{if(!state.missedIds.includes(r.id))state.missedIds.push(r.id)});
-      results.filter(r=>r.correct).forEach(r=>{if(kind==='review')state.missedIds=state.missedIds.filter(id=>id!==r.id)});
+      results.forEach(r=>r.correct?markReviewCorrect(r.id):markMissed(r.id));
       return {results,correct,total:results.length,percent:percent(correct,results.length)};
     }
     function finishQuiz(timedOut=false){
@@ -3228,9 +3268,13 @@
     }
     function renderReview(){
       $('#topEyebrow').textContent='Adaptive review';$('#topTitle').textContent='Misses return until you can explain them.';
-      const w=weakDomain(),missed=state.missedIds.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean).sort((a,b)=>(a.domain===w?-1:0)-(b.domain===w?-1:0));
-      if(!missed.length){$('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Smart review</div><h1>No questions are waiting.</h1><p>Take the diagnostic or a domain quiz. Every miss will enter this queue with full explanations.</p></div><button class="primary-btn" data-action="start-diagnostic">Start diagnostic →</button></div><div class="card empty"><div class="empty-icon">↻</div><h2>Your queue builds from evidence</h2><p>Correct answers in review mode remove mastered items.</p></div>${highYieldSheets()}`;return;}
-      $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Smart review · ${missed.length} queued</div><h1>Start where recovery is worth the most.</h1><p>${esc(DOMAINS[w].short)} is prioritized because it is currently your weakest measured domain.</p></div><button class="primary-btn" data-action="start-review">Review ${Math.min(10,missed.length)} now →</button></div><div class="grid">${missed.slice(0,12).map((q,i)=>`<article class="card review-item"><div class="review-icon">${i+1}</div><div><span class="tag" style="color:${DOMAINS[q.domain].color}">${esc(DOMAINS[q.domain].short)} · ${esc(q.topic)}</span><h3 style="margin-top:9px">${esc(q.stem)}</h3><p>${esc(q.takeaway)}</p></div><button class="soft-btn" data-action="review-one" data-id="${q.id}">Practice</button></article>`).join('')}</div>${highYieldSheets()}`;
+      const w=weakDomain(),now=Date.now(),isDue=q=>reviewMetaFor(q.id).due<=now;
+      const missed=state.missedIds.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean).sort((a,b)=>(isDue(a)?0:1)-(isDue(b)?0:1)||(a.domain===w?-1:0)-(b.domain===w?-1:0));
+      const rule='A miss leaves this queue after you answer it correctly on two different days, so one right answer just after reading the explanation doesn\'t clear it.';
+      if(!missed.length){$('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Smart review</div><h1>No questions are waiting.</h1><p>Take the diagnostic or a domain quiz. Every miss will enter this queue with full explanations.</p></div><button class="primary-btn" data-action="start-diagnostic">Start diagnostic →</button></div><div class="card empty"><div class="empty-icon">↻</div><h2>Your queue builds from evidence</h2><p>${rule}</p></div>${highYieldSheets()}`;return;}
+      const due=missed.filter(isDue),later=missed.length-due.length,tomorrow=new Date(now+86400000).toDateString();
+      const when=q=>{const m=reviewMetaFor(q.id);if(m.due<=now)return m.streak?'<span class="tag green">1 of 2 right · due now</span>':'<span class="tag coral">Due now</span>';return `<span class="tag">1 of 2 right · back ${new Date(m.due).toDateString()===tomorrow?'tomorrow':esc(new Date(m.due).toLocaleDateString())}</span>`;};
+      $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Smart review · ${due.length} due · ${later} scheduled</div><h1>${due.length?'Start where recovery is worth the most.':'Nothing is due right now.'}</h1><p>${rule}${due.length?` ${esc(DOMAINS[w].short)} comes first because it is your weakest measured domain.`:` ${later} question${later===1?' comes':'s come'} back tomorrow.`}</p></div>${due.length?`<button class="primary-btn" data-action="start-review">Review ${Math.min(10,due.length)} now →</button>`:`<button class="soft-btn" data-action="start-domain-quiz" data-domain="${w}">Practice ${esc(DOMAINS[w].short)} instead</button>`}</div><div class="grid">${missed.slice(0,12).map((q,i)=>`<article class="card review-item"><div class="review-icon">${i+1}</div><div><span class="tag" style="color:${DOMAINS[q.domain].color}">${esc(DOMAINS[q.domain].short)} · ${esc(q.topic)}</span> ${when(q)}<h3 style="margin-top:9px">${esc(q.stem)}</h3><p>${esc(q.takeaway)}</p></div><button class="soft-btn" data-action="review-one" data-id="${q.id}">Practice</button></article>`).join('')}</div>${highYieldSheets()}`;
     }
     function highYieldSheets(){return `<section class="section"><div class="section-title"><div><div class="eyebrow">Need to know before exam day</div><h2>High-yield sheets</h2></div></div><div class="grid grid-3"><article class="card"><h3>Four instant relationships</h3><p>Rates ↑ → fixed bond prices ↓. Call buyer bullish. Put buyer bearish/protective. Diversification reduces nonsystematic risk.</p></article><article class="card"><h3>Four supervision reflexes</h3><p>Disclose outside activity. Escalate suspicious cash patterns. Never tip off a SAR. Stop and escalate possible MNPI.</p></article><article class="card"><h3>Four structure cues</h3><p>Issuer proceeds = primary. Inventory = principal. Open-end = next NAV. ETN = unsecured debt.</p></article></div></section>`;}
 
@@ -3247,8 +3291,8 @@
         $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Exam simulator</div><h1>Practice the pressure, not just the content.</h1><p>Each mock is a 75-question scored-form simulation in the official 12/33/23/7 domain allocation, drawn from a pool of about ${practiceQuestions.length}. The live exam presents 80 items — 75 scored plus 5 unidentified, randomly distributed pretest questions.</p></div></div>
           ${(()=>{const d=state.examDraft;if(!d||d.bankVersion!==BANK_VERSION)return '';const m=mockDefs.find(x=>x.id===d.mockId)||{};return `<article class="card resume-card" style="margin-bottom:16px"><span class="tag gold">Paused mock</span><h2 style="margin-top:10px">${esc(m.name||'Mock exam')} · question ${(d.index||0)+1} of 75</h2><p>${Object.keys(d.answers||{}).length} answered · ${(d.flags||[]).length} flagged · ${formatClock(d.remaining)} left on the clock. The timer was paused while you were away.</p><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary-btn" data-action="resume-exam">Resume mock →</button><button class="soft-btn" data-action="discard-exam">Discard attempt</button></div></article>`;})()}
           <section class="grid grid-3" style="margin-bottom:16px"><article class="card"><span class="tag green">Format</span><h2 style="margin-top:12px">75 scored-form</h2><p>Four choices each. The live exam adds 5 unidentified pretest items. There is no penalty for guessing.</p></article><article class="card"><span class="tag gold">Pacing</span><h2 style="margin-top:12px">105 minutes</h2><p>Countdown, question palette, flags and free navigation.</p></article><article class="card"><span class="tag coral">Scoring</span><h2 style="margin-top:12px">70 to pass</h2><p>FINRA scales the score; this app shows a raw practice percent, not a prediction.</p></article></section>
-          <section class="section"><div class="section-title"><div><div class="eyebrow">Choose your mock</div><h2>${MOCK_FORMS} fixed forms plus an endless random draw</h2></div></div><div class="grid grid-4">${mockDefs.map(m=>{const ls=lastScoreFor(m.id);return `<article class="card mock-card"><span class="tag ${m.id==='random'?'gold':'green'}">${m.id==='random'?'Unlimited':'Fixed form'}</span><h3 style="margin-top:10px">${esc(m.name)}</h3><p>${esc(m.blurb)}</p><div class="mock-score">${ls?`Last: <strong style="color:${ls.percent>=70?'var(--green)':'var(--coral)'}">${ls.percent}%</strong> · ${new Date(ls.date).toLocaleDateString()}`:'Not attempted yet'}</div><button class="primary-btn" style="margin-top:14px" data-action="confirm-mock" data-mock="${m.id}">Start ${esc(m.name)} →</button></article>`}).join('')}</div></section>
-          <section class="card section"><h2>Before you start</h2><ul><li>Set aside a quiet 105-minute block. If you must stop, your attempt is saved and can be resumed here.</li><li>Cross out choices you have eliminated with ✕, flag anything uncertain, and use the question map to return before submitting.</li><li>Flag uncertainty, choose your best answer and keep moving.</li><li>Submit manually or let time expire; unanswered items score as incorrect.</li><li>After scoring, open the question-by-question review to study every miss.</li></ul></section>${sourceNote()}`;return;
+          <section class="section"><div class="section-title"><div><div class="eyebrow">Choose your mock</div><h2>${MOCK_FORMS} fixed forms plus an endless random draw</h2></div></div><div class="grid grid-4">${mockDefs.map(m=>{const ls=lastScoreFor(m.id),seenN=m.idx!=null?FORM_IDS[m.idx].filter(id=>seenIds().has(id)).length:0;return `<article class="card mock-card"><span class="tag ${m.id==='random'?'gold':isSealedActive(m)?'coral':'green'}">${m.id==='random'?'Unlimited':isSealedActive(m)?'Sealed · clean read':m.sealed?'Sealed form · opened':'Fixed form'}</span><h3 style="margin-top:10px">${esc(m.name)}</h3><p>${esc(m.sealed&&!isSealedActive(m)?`Was sealed form ${FORM_LETTERS[m.idx]}. You've taken it, so its questions have joined regular practice.`:m.blurb)}</p><div class="mock-score">${ls?`Last: <strong style="color:${ls.percent>=70?'var(--green)':'var(--coral)'}">${ls.percent}%</strong> · ${new Date(ls.date).toLocaleDateString()}`:'Not attempted yet'}</div>${m.idx!=null?`<div class="mock-seen">${seenN?`${seenN} of 75 already seen in practice`:'All 75 are new to you'}</div>`:''}<button class="primary-btn" style="margin-top:14px" data-action="confirm-mock" data-mock="${m.id}">Start ${esc(m.name)} →</button></article>`}).join('')}</div></section>
+          <section class="card section"><h2>Before you start</h2><ul>${SEALED_FORMS?`<li>${mockDefs.filter(m=>m.sealed).map(m=>esc(m.name)).join(' and ')} are sealed: none of their questions show up in practice until you take them. Save at least one for your final week.</li>`:''}<li>Set aside a quiet 105-minute block. If you must stop, your attempt is saved and can be resumed here.</li><li>Cross out choices you have eliminated with ✕, flag anything uncertain, and use the question map to return before submitting.</li><li>Flag uncertainty, choose your best answer and keep moving.</li><li>Submit manually or let time expire; unanswered items score as incorrect.</li><li>After scoring, open the question-by-question review to study every miss.</li></ul></section>${sourceNote()}`;return;
       }
       if(activeExam.report)return renderExamReport(activeExam.report);
       const s=activeExam,q=s.questions[s.index],answered=Object.keys(s.answers).length;
@@ -3256,11 +3300,11 @@
         <aside class="card exam-palette"><span class="tag">Question map</span><div class="palette">${s.questions.map((item,i)=>`<button class="${s.answers[item.id]!==undefined?'answered':''} ${s.flags.includes(item.id)?'flagged':''} ${i===s.index?'current':''}" data-action="exam-jump" data-index="${i}" aria-label="Question ${i+1}${s.flags.includes(item.id)?', flagged':''}">${i+1}</button>`).join('')}</div><div class="palette-jumps"><button class="soft-btn" data-action="exam-next-unanswered">Next unanswered</button><button class="soft-btn" data-action="exam-next-flagged">Next flagged</button><button class="soft-btn" data-action="pause-exam">Pause &amp; save</button></div><div style="display:grid;gap:7px;margin-top:14px;font-size:11px;color:var(--muted)"><span>Green = answered · Gold edge = flagged</span><span>Keys: 1–4 answer · ← → move · F flag</span></div></aside></div>`;
     }
     function finishExam(timedOut=false){
-      clearTimer();state.examDraft=null;const s=activeExam,res=recordResults(s,'exam');
+      clearTimer();state.examDraft=null;const s=activeExam,seenBefore=new Set(seenIds().keys()),res=recordResults(s,'exam');
       const byDomain={};Object.keys(DOMAINS).forEach(id=>{const rs=res.results.filter(x=>x.domain===id);byDomain[id]={correct:rs.filter(x=>x.correct).length,total:rs.length,percent:percent(rs.filter(x=>x.correct).length,rs.length)}});
-      const mockId=s.mockId||'random';
-      const report={date:new Date().toISOString(),mockId,label:(mockDefs.find(m=>m.id===mockId)||{}).name||'Mock',correct:res.correct,percent:res.percent,byDomain,timedOut,unanswered:75-Object.keys(s.answers).length,results:res.results,order:s.questions.map(q=>q.id),answers:{...s.answers}};
-      state.lastExam=report;state.examHistory=[...(state.examHistory||[]),{mockId,label:report.label,percent:report.percent,correct:report.correct,date:report.date}].slice(-20);
+      const mockId=s.mockId||'random',freshRs=res.results.filter(r=>!seenBefore.has(r.id)),fresh={total:freshRs.length,correct:freshRs.filter(r=>r.correct).length};fresh.percent=percent(fresh.correct,fresh.total);
+      const report={date:new Date().toISOString(),mockId,label:(mockDefs.find(m=>m.id===mockId)||{}).name||'Mock',correct:res.correct,percent:res.percent,byDomain,fresh,timedOut,unanswered:75-Object.keys(s.answers).length,results:res.results,order:s.questions.map(q=>q.id),answers:{...s.answers}};
+      state.lastExam=report;state.examHistory=[...(state.examHistory||[]),{mockId,label:report.label,percent:report.percent,correct:report.correct,date:report.date,freshPercent:fresh.total>=40?fresh.percent:undefined,repeats:75-fresh.total}].slice(-20);
       creditTime();save();activeExam={report};examReviewOpen=false;renderExamReport(report);
     }
     function examReviewHTML(report){
@@ -3270,7 +3314,7 @@
     function renderExamReport(report){
       $('#topEyebrow').textContent='Mock exam report';$('#topTitle').textContent='Evidence first. Remediation next.';
       const weakest=Object.entries(report.byDomain).sort((a,b)=>a[1].percent-b[1].percent)[0][0];
-      $('#main').innerHTML=`<div class="quiz-shell"><article class="card exam-score"><span class="tag ${report.percent>=70?'green':'coral'}">${report.timedOut?'Time expired · ':''}${esc(report.label||'Mock')} · raw practice result</span><strong>${report.percent}%</strong><h2>${report.percent>=80?'Strong readiness trend':report.percent>=70?'Pass-range practice result':'Remediation recommended'}</h2><p>${report.correct} of 75 correct · ${report.unanswered} unanswered. FINRA uses a scaled score; this raw result is directional and is not a pass guarantee.</p></article>
+      $('#main').innerHTML=`<div class="quiz-shell"><article class="card exam-score"><span class="tag ${report.percent>=70?'green':'coral'}">${report.timedOut?'Time expired · ':''}${esc(report.label||'Mock')} · raw practice result</span><strong>${report.percent}%</strong><h2>${report.percent>=80?'Strong readiness trend':report.percent>=70?'Pass-range practice result':'Remediation recommended'}</h2><p>${report.correct} of 75 correct · ${report.unanswered} unanswered. FINRA uses a scaled score; this raw result is directional and is not a pass guarantee.</p>${report.fresh?`<p class="fresh-line"><b>${report.fresh.total} of 75</b> were new to you${report.fresh.total?` · score on those: <b>${report.fresh.percent}%</b>`:''}. ${report.fresh.total<75?`${75-report.fresh.total} were repeats from earlier practice, which tends to push a mock score up.`:'This is a clean read.'}</p>`:''}</article>
         <section class="card section"><div class="section-title"><div><h2>Domain performance</h2><p>Official question counts are preserved.</p></div></div>${Object.entries(report.byDomain).map(([id,x])=>`<div class="domain-result"><span>${esc(DOMAINS[id].short)} <small>(${x.correct}/${x.total})</small></span><div class="bar"><span style="width:${x.percent}%;background:${DOMAINS[id].color}"></span></div><strong>${x.percent}%</strong></div>`).join('')}</section>
         <section class="card recommendation section"><span class="tag green">Recommended remediation</span><h2 style="margin-top:11px">Rebuild ${esc(DOMAINS[weakest].short)} first</h2><p>Review missed rationales below, complete any unfinished lessons in this domain, then score at least 80% on a fresh checkpoint before another full mock.</p><div style="margin-top:16px"><button class="primary-btn" data-action="start-review">Review missed questions →</button> <button class="soft-btn" data-action="start-domain-quiz" data-domain="${weakest}">Domain checkpoint</button></div></section>
         <section class="section"><div class="section-title"><div><div class="eyebrow">Question-by-question</div><h2>Full review with rationale</h2></div><button class="soft-btn" data-action="toggle-exam-review">${examReviewOpen?'Hide review':'Show all 75 with answers'}</button></div>${examReviewOpen?examReviewHTML(report):'<p class="notice">Open the review to see every question, your answer, the correct choice and the reasoning.</p>'}</section>
@@ -3313,16 +3357,16 @@
         <section class="section"><div class="section-title"><div><div class="eyebrow">${esc(cfg.name)}</div><h2>Daily task generator</h2><p>${done} of ${tasks.length} tasks complete · ${percent(done,tasks.length)}%</p></div><button class="soft-btn" data-action="reset-plan-tasks">Reset task checks</button></div><div class="task-list">${tasks.map(t=>`<label class="task ${state.completedTasks.includes(t.id)?'done':''}"><input type="checkbox" data-task-id="${t.id}" ${state.completedTasks.includes(t.id)?'checked':''}><span class="day">Day ${t.day}</span><span class="task-title">${esc(t.title)} <small style="display:block;color:var(--muted)">${esc(t.type)} · ${t.minutes} min</small></span><button type="button" class="pill" data-action="open-task" data-lesson="${t.lesson||''}" data-target="${t.view||''}">Open →</button></label>`).join('')}</div></section>${sourceNote()}`;
     }
     function renderAnalytics(){
-      const all=state.quizHistory.flatMap(h=>h.results||[]),acc=percent(all.filter(x=>x.correct).length,all.length),rec=topRecommendation(),history=state.quizHistory.slice(-10);
-      const topicMap={};all.forEach(r=>{topicMap[r.topic]??={c:0,t:0};topicMap[r.topic].t++;if(r.correct)topicMap[r.topic].c++;});
-      const weakTopics=Object.entries(topicMap).map(([topic,x])=>({topic,accuracy:percent(x.c,x.t),total:x.t})).sort((a,b)=>a.accuracy-b.accuracy).slice(0,6);
+      const all=state.quizHistory.flatMap(h=>h.results||[]).filter(x=>!x.skipped),acc=percent(all.filter(x=>x.correct).length,all.length),rec=topRecommendation(),history=state.quizHistory.slice(-10),rm=readinessModel(),ft=firstTryStats();
+      const topicMap={};attemptLog().order.forEach(r=>{topicMap[r.topic]??={c:0,t:0};topicMap[r.topic].t++;if(r.correct)topicMap[r.topic].c++;});
+      const weakAll=Object.entries(topicMap).map(([topic,x])=>({topic,accuracy:percent(x.c,x.t),total:x.t})).sort((a,b)=>a.accuracy-b.accuracy||b.total-a.total);const weakTopics=(weakAll.filter(x=>x.total>=2).length?weakAll.filter(x=>x.total>=2):weakAll).slice(0,6);
       $('#topEyebrow').textContent='Learning analytics';$('#topTitle').textContent='Signals, not false precision.';
       $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Analytics</div><h1>Know what your score needs next.</h1><p>Analytics use only your activity on this device. Readiness is advisory and intentionally avoids certainty claims.</p></div></div>
-        <div class="grid grid-4"><article class="card metric-card"><span class="metric-label">Directional readiness</span><strong class="metric-value">${readiness()}</strong><span class="metric-sub">${readinessLabel()}</span></article><article class="card metric-card"><span class="metric-label">Practice accuracy</span><strong class="metric-value">${all.length?acc+'%':'—'}</strong><span class="metric-sub">${all.length} total answers</span></article><article class="card metric-card"><span class="metric-label">Lessons</span><strong class="metric-value">${state.completedLessons.length}/${allLessons.length}</strong><span class="metric-sub">${completion()}% complete</span></article><article class="card metric-card"><span class="metric-label">Hard flashcards</span><strong class="metric-value">${Object.values(state.cardRatings).filter(x=>x==='hard').length}</strong><span class="metric-sub">Targeted recall deck</span></article></div>
-        <section class="section grid grid-2"><article class="card"><h2>Accuracy by domain</h2>${Object.entries(DOMAINS).map(([id,d])=>{const x=domainResults(id);return `<div class="domain-result"><span>${esc(d.short)}</span><div class="bar"><span style="width:${x.accuracy}%;background:${d.color}"></span></div><strong>${x.total?x.accuracy+'%':'—'}</strong></div>`}).join('')}</article>
+        <div class="grid grid-4"><article class="card metric-card"><span class="metric-label">Projected score</span><strong class="metric-value">${rm.score==null?'—':rm.score+'%'}</strong><span class="metric-sub">${rm.score==null?`Answer ${rm.needed} more to unlock`:`${rm.low}–${rm.high}% · ${esc(readinessLabel())}`}</span></article><article class="card metric-card"><span class="metric-label">First-try accuracy</span><strong class="metric-value">${ft.total?ft.accuracy+'%':'—'}</strong><span class="metric-sub">${seenCount()} seen · ${all.length?acc+'%':'—'} across ${all.length} answers</span></article><article class="card metric-card"><span class="metric-label">Lessons</span><strong class="metric-value">${state.completedLessons.length}/${allLessons.length}</strong><span class="metric-sub">${completion()}% complete</span></article><article class="card metric-card"><span class="metric-label">Hard flashcards</span><strong class="metric-value">${Object.values(state.cardRatings).filter(x=>x==='hard').length}</strong><span class="metric-sub">Targeted recall deck</span></article></div>
+        <section class="section grid grid-2"><article class="card"><h2>First-try accuracy by domain</h2>${Object.entries(DOMAINS).map(([id,d])=>{const x=domainResults(id);return `<div class="domain-result"><span>${esc(d.short)}</span><div class="bar"><span style="width:${x.accuracy}%;background:${d.color}"></span></div><strong>${x.total?x.accuracy+'%':'—'}</strong></div>`}).join('')}</article>
           <article class="card"><h2>Accuracy trend</h2>${history.length?`<div class="chart">${history.map((h,i)=>`<div class="chart-col"><div class="chart-bar" style="height:${Math.max(4,percent(h.score,h.total))}%" title="${percent(h.score,h.total)}%"></div><span>${i+1}</span></div>`).join('')}</div><p style="font-size:11px">Last ${history.length} sessions · raw practice accuracy</p>`:'<div class="empty"><div class="empty-icon">↗</div><p>Complete a quiz to build the trend.</p></div>'}</article></section>
         <section class="card recommendation section"><span class="tag green">Most likely to improve your score next</span><h2 style="margin-top:10px">${esc(rec.title)}</h2><p>${esc(rec.reason)}</p><button class="primary-btn" style="margin-top:14px" data-action="open-lesson" data-id="${rec.lesson.id}">Act on recommendation →</button></section>
-        <section class="section grid grid-2"><article class="card"><h2>Weak concept tags</h2>${weakTopics.length?weakTopics.map(x=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span>${esc(x.topic)}</span><strong>${x.accuracy}% <small style="color:var(--muted)">(${x.total})</small></strong></div>`).join(''):'<p>No topic evidence yet.</p>'}</article><article class="card"><h2>Readiness ingredients</h2><p>35% lesson completion + 45% practice accuracy + 20% diagnostic or latest mock evidence. The output is capped at 99 and is not a probability of passing.</p><div class="bar" style="height:12px;margin-top:20px"><span style="width:${readiness()}%"></span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="soft-btn" data-action="export-progress">Export progress</button><label class="soft-btn file-btn">Import progress<input type="file" accept="application/json,.json" id="importProgressInput"></label></div><p style="font-size:12px;color:var(--muted);margin-top:8px">Progress lives in this browser only. Export a backup to move it to another device.</p></article></section>${sourceNote()}`;
+        <section class="section grid grid-2"><article class="card"><h2>Weak concept tags</h2>${weakTopics.length?weakTopics.map(x=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span>${esc(x.topic)}</span><strong>${x.accuracy}% <small style="color:var(--muted)">(${x.total})</small></strong></div>`).join(''):'<p>No topic evidence yet.</p>'}</article><article class="card"><h2>How the projection works</h2><p>It uses your first answer to the last ${READY_WINDOW} questions you've seen in each domain, weighted ${Object.values(DOMAINS).map(d=>d.weight).join('/')} like the exam. Once you take a mock, your last two mocks count for 40% (only the new-to-you questions when a mock had 40 or more). Repeat answers and lessons you've only opened don't count. It's an estimate, not a pass guarantee.</p>${Object.entries(DOMAINS).map(([id,d])=>{const x=rm.per[id];return `<div class="domain-result"><span>${esc(d.short)} <small>(last ${x.n})</small></span><div class="bar"><span style="width:${percent(x.c,x.n)}%;background:${d.color}"></span></div><strong>${x.n?percent(x.c,x.n)+'%':'—'}</strong></div>`}).join('')}${rm.mockAvg!=null?`<p style="font-size:12px;margin-top:8px">Recent mock average: <strong>${rm.mockAvg}%</strong></p>`:''}<div class="bar" style="height:12px;margin-top:20px"><span style="width:${readiness()}%"></span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="soft-btn" data-action="export-progress">Export progress</button><label class="soft-btn file-btn">Import progress<input type="file" accept="application/json,.json" id="importProgressInput"></label></div><p style="font-size:12px;color:var(--muted);margin-top:8px">Progress lives in this browser only. Export a backup to move it to another device.</p></article></section>${sourceNote()}`;
     }
 
     function showDialog(html){$('#dialogBody').innerHTML=html;$('#dialog').showModal();}
@@ -3346,20 +3390,45 @@
     const MOCK_NEED={d1:12,d2:33,d3:23,d4:7};
     const MOCK_FORMS=Math.min(5,...Object.entries(MOCK_NEED).map(([d,n])=>Math.floor(practiceQuestions.filter(q=>q.domain===d).length/n)));
     const FORM_LETTERS='ABCDE';
+    // The last SEALED_FORMS fixed forms are held out of all practice until taken, so they give a clean read.
+    const SEALED_FORMS=Math.min(2,Math.max(0,MOCK_FORMS-1));
+    const FORM_IDS=(()=>{
+      const forms=Array.from({length:MOCK_FORMS},()=>[]),sealedStart=MOCK_FORMS-SEALED_FORMS;
+      const shown=new Set(RULE_UPDATE_IDS);allLessons.forEach(l=>{const first=(lessonQuestionMap[l.id]||[])[0];if(first)shown.add(first);});
+      const lessonsFor={},left={};
+      allLessons.forEach(l=>{const ids=lessonPoolIds(l);left[l.id]=ids.length;ids.forEach(id=>(lessonsFor[id]=lessonsFor[id]||[]).push(l.id));});
+      Object.keys(MOCK_NEED).forEach(d=>{
+        const n=MOCK_NEED[d],want=n*SEALED_FORMS,ordered=seededShuffle(practiceQuestions.filter(q=>q.domain===d),mulberry32(0x5EED+d.charCodeAt(1))).map(q=>q.id),take=[];
+        // Prefer questions outside every lesson quiz; then borrow only where a lesson keeps more than 8.
+        ordered.forEach(id=>{if(take.length<want&&!lessonsFor[id]&&!shown.has(id))take.push(id);});
+        ordered.forEach(id=>{if(take.length>=want||take.includes(id)||shown.has(id)||!lessonsFor[id])return;if(lessonsFor[id].every(l=>left[l]>8)){lessonsFor[id].forEach(l=>left[l]--);take.push(id);}});
+        const rest=ordered.filter(id=>!take.includes(id));
+        for(let f=0;f<sealedStart;f++)forms[f].push(...rest.slice(f*n,(f+1)*n));
+        for(let k=0;k<SEALED_FORMS;k++)forms[sealedStart+k].push(...take.slice(k*n,(k+1)*n));
+      });
+      return forms;
+    })();
     const mockDefs=[
-      ...Array.from({length:MOCK_FORMS},(_,i)=>({id:'mock'+(i+1),name:'Mock Exam '+(i+1),idx:i,blurb:`Full-length form ${FORM_LETTERS[i]} — no questions shared with any other fixed form.`})),
-      {id:'random',name:'Randomized mock',idx:null,blurb:`Fresh draw from the full ${practiceQuestions.length}-question pool every attempt.`}
+      ...Array.from({length:MOCK_FORMS},(_,i)=>{const sealed=i>=MOCK_FORMS-SEALED_FORMS;return {id:'mock'+(i+1),name:'Mock Exam '+(i+1),idx:i,sealed,blurb:sealed?`Sealed form ${FORM_LETTERS[i]}: its questions stay out of every quiz, lesson and drill until you take it, so the score is a clean read.`:`Full-length form ${FORM_LETTERS[i]}. No questions shared with any other fixed form.`};}),
+      {id:'random',name:'Randomized mock',idx:null,blurb:`Fresh draw every attempt that uses questions you haven't seen first.`}
     ];
+    function mockTaken(id){return (state.examHistory||[]).some(x=>x.mockId===id);}
+    function isSealedActive(m){return Boolean(m&&m.sealed&&!mockTaken(m.id));}
+    let _sealCache=null;
+    function sealedIds(){
+      const open=mockDefs.filter(isSealedActive),key=open.map(m=>m.id).join(',');
+      if(_sealCache&&_sealCache.key===key)return _sealCache.ids;
+      const ids=new Set();open.forEach(m=>FORM_IDS[m.idx].forEach(id=>ids.add(id)));
+      _sealCache={key,ids};return ids;
+    }
+    function isOpenQuestion(q){return !sealedIds().has(q.id);}
+    function practicePool(){const sealed=sealedIds();return sealed.size?practiceQuestions.filter(q=>!sealed.has(q.id)):practiceQuestions;}
     function buildMock(mockId){
       const def=mockDefs.find(m=>m.id===mockId)||mockDefs[mockDefs.length-1];
-      const need=MOCK_NEED;
-      let picked=[];
-      Object.keys(need).forEach(d=>{
-        const pool=practiceQuestions.filter(q=>q.domain===d);
-        if(def.idx==null){ picked=picked.concat(shuffle(pool).slice(0,need[d])); }
-        else { const ordered=seededShuffle(pool,mulberry32(0x5EED+d.charCodeAt(1))); const start=def.idx*need[d]; picked=picked.concat(ordered.slice(start,start+need[d])); }
-      });
-      return def.idx==null?shuffle(picked):seededShuffle(picked,mulberry32(0xA11CE+def.idx));
+      if(def.idx!=null){const byId=new Map(practiceQuestions.map(q=>[q.id,q]));return seededShuffle(FORM_IDS[def.idx].map(id=>byId.get(id)).filter(Boolean),mulberry32(0xA11CE+def.idx));}
+      const seen=seenIds(),pool=practicePool();let picked=[];
+      Object.keys(MOCK_NEED).forEach(d=>{const ds=pool.filter(q=>q.domain===d);picked=picked.concat([...shuffle(ds.filter(q=>!seen.has(q.id))),...shuffle(ds.filter(q=>seen.has(q.id)))].slice(0,MOCK_NEED[d]));});
+      return shuffle(picked);
     }
 
     // ---- Formulas & cram data ----
@@ -3872,13 +3941,13 @@
       if(topicHits.length){
         const toks=asQueryTokens(raw.replace(/\b(quiz|test|me|on|about|drill|ask|question|give|a)\b/gi,' '));
         if(toks.length){
-          pool=practiceQuestions.filter(q=>{
+          pool=practicePool().filter(q=>{
             const blob=asDocTokens(q.stem+' '+(q.topic||'')+' '+(q.takeaway||''));
             return toks.some(t=>blob.has(t));
           });
         }
       }
-      if(!pool.length)pool=practiceQuestions;
+      if(!pool.length)pool=practicePool();
       const q=pool[Math.floor(Math.random()*pool.length)];
       return {blocks:[{type:'text',text:pool.length<practiceQuestions.length
           ? 'Here’s a question on that topic — pick your answer:'
@@ -4473,7 +4542,7 @@
     function qxSimilar(origin,excludeIds){
       const ex=new Set([origin.id,...(excludeIds||[])]);
       const toks=asQueryTokens((origin.topic||'')+' '+(origin.stem||'')+' '+(origin.takeaway||''));
-      const scored=practiceQuestions.filter(q=>!ex.has(q.id)).map(q=>{
+      const scored=practicePool().filter(q=>!ex.has(q.id)).map(q=>{
         let s=0;
         if(origin.topic&&q.topic===origin.topic)s+=40;
         if(q.domain===origin.domain)s+=6;
@@ -4515,7 +4584,7 @@
       const right=drillState.chosen===q.correct;
       drillState.done++;
       if(right){drillState.streak++;if(drillState.streak>drillState.best)drillState.best=drillState.streak;}
-      else{drillState.streak=0;if(state.missedIds&&!state.missedIds.includes(q.id)){state.missedIds.push(q.id);save();}}
+      else{drillState.streak=0;markMissed(q.id);save();}
       renderDrill();
     }
     function drillNext(){
@@ -4768,7 +4837,7 @@
       }
       else if(a==='quick-answer')quickAnswer(btn);
       else if(a==='start-diagnostic')startQuiz({kind:'diagnostic',count:12});
-      else if(a==='start-custom-quiz')startQuiz({domain:$('#quizDomain').value,difficulty:$('#quizDifficulty').value,timed:$('#quizTimed').checked,count:Number($('#quizCount').value)});
+      else if(a==='start-custom-quiz')startQuiz({domain:$('#quizDomain').value,difficulty:$('#quizDifficulty').value,timed:$('#quizTimed').checked,count:Number($('#quizCount').value),unseen:$('#quizSource').value==='unseen'});
       else if(a==='preset-quiz')startQuiz({domain:'mixed',difficulty:'all',timed:btn.dataset.timed==='true',count:Number(btn.dataset.count)});
       else if(a==='start-domain-quiz')startQuiz({domain:btn.dataset.domain,count:10});
       else if(a==='domain-benchmark')startQuiz({domain:btn.dataset.domain,count:Number(btn.dataset.count),kind:'benchmark'});
@@ -4797,7 +4866,7 @@
       }
       else if(a==='card-filter'){cardFilter=btn.dataset.filter;cardDeck=[];renderFlashcards();}
       else if(a==='start-review'){
-        if(!state.missedIds.length)return toast('Your review queue is clear');const w=weakDomain(),ids=state.missedIds.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean).sort((a,b)=>Number(b.domain===w)-Number(a.domain===w)).slice(0,10).map(q=>q.id);startQuiz({kind:'review',ids,count:10});
+        if(!state.missedIds.length)return toast('Your review queue is clear');const dueIds=dueReviewIds();if(!dueIds.length)return toast('Nothing is due yet. Your scheduled questions come back tomorrow');const w=weakDomain(),ids=dueIds.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean).sort((a,b)=>Number(b.domain===w)-Number(a.domain===w)).slice(0,10).map(q=>q.id);startQuiz({kind:'review',ids,count:10});
       }
       else if(a==='review-one')startQuiz({kind:'review',ids:[btn.dataset.id],count:1});
       else if(a==='confirm-exam')showDialog(`<h2>Start the 105-minute mock?</h2><p>The timer begins immediately. Your attempt saves automatically, so you can pause and resume it later from the Mock exam page.</p><div class="dialog-actions"><button class="soft-btn" data-action="close-dialog">Not yet</button><button class="primary-btn" data-action="start-exam-now">Start timer</button></div>`);
@@ -4858,7 +4927,7 @@
       else if(a==='as-quiz'){
         asQuizState[btn.dataset.mi+'|'+btn.dataset.qid]=Number(btn.dataset.index);
         const pq=practiceQuestions.find(x=>x.id===btn.dataset.qid);
-        if(pq&&Number(btn.dataset.index)!==pq.correct&&state.missedIds&&!state.missedIds.includes(pq.id)){state.missedIds.push(pq.id);save();}
+        if(pq&&Number(btn.dataset.index)!==pq.correct){markMissed(pq.id);save();}
         asRenderLog();
       }
       else if(a==='as-jump'){
