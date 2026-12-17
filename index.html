@@ -650,6 +650,29 @@
     .tts-word { background:var(--gold); color:#fff; border-radius:3px; padding:0 1px; }
     [data-theme="dark"] .tts-word { color:#0d1717; }
     .tts-btn { display:inline-flex; align-items:center; gap:7px; }
+    .tts-unit { position:relative; }
+    .tts-unit > .unit-read + *, .tts-unit > .unit-read + .eyebrow + * { padding-right:46px; }
+    .unit-read { position:absolute; top:12px; right:12px; z-index:2; width:36px; height:36px; display:grid; place-items:center; border-radius:50%; border:1px solid var(--line); background:var(--paper); color:var(--ink); cursor:pointer; font-size:15px; line-height:1; box-shadow:0 1px 2px rgba(0,0,0,.06); transition:border-color .15s, background .15s, transform .15s; }
+    .unit-read:hover { border-color:var(--green); transform:scale(1.05); }
+    .unit-read span { pointer-events:none; }
+    .unit-read:focus-visible { outline:3px solid color-mix(in srgb,var(--green) 45%,transparent); outline-offset:2px; }
+    .unit-read.active { background:var(--green); border-color:var(--green); color:#fff; font-size:12px; }
+    .lesson-hero > .unit-read { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.28); color:#fff; }
+    .lesson-hero > .unit-read.active { background:#fff; color:var(--navy); }
+    .tts-unit.tts-reading { box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 55%,transparent), var(--shadow); }
+    .depth-section.tts-reading, .callout.tts-reading { box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 55%,transparent); }
+    .tts-continue-toggle { display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:650; user-select:none; }
+    .tts-continue-toggle input { position:absolute; opacity:0; width:1px; height:1px; }
+    .tts-mini-switch { position:relative; width:34px; height:20px; flex:0 0 auto; border-radius:99px; background:var(--line); transition:background .15s; }
+    .tts-mini-switch::after { content:""; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:transform .15s; }
+    .tts-continue-toggle input:checked + .tts-mini-switch { background:var(--green); }
+    .tts-continue-toggle input:checked + .tts-mini-switch::after { transform:translateX(14px); }
+    .tts-continue-toggle input:focus-visible + .tts-mini-switch { outline:3px solid color-mix(in srgb,var(--green) 45%,transparent); outline-offset:2px; }
+    .lesson-hero .tts-continue-toggle { color:rgba(255,255,255,.88); margin-left:12px; }
+    .lesson-hero .tts-mini-switch { background:rgba(255,255,255,.25); }
+    .lesson-hero .lesson-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+    .lesson-hero .lesson-actions .tts-continue-toggle { margin-left:0; }
+    .tts-continue-player { display:flex; margin-top:11px; color:var(--muted); font-size:11.5px; }
     .tts-player { position:fixed; left:22px; bottom:22px; width:430px; max-width:calc(100vw - 44px); background:linear-gradient(145deg,var(--surface),color-mix(in srgb,var(--green-2) 26%,var(--surface))); border:1px solid color-mix(in srgb,var(--green) 25%,var(--line)); border-radius:18px; box-shadow:var(--shadow); padding:15px 16px 14px; z-index:93; }
     .tts-player[hidden] { display:none; }
     .tts-player-top { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
@@ -971,6 +994,7 @@
         </select></label>
       </div>
     </div>
+    <label class="tts-continue-toggle tts-continue-player" title="When on, reading continues into the next section instead of stopping"><input type="checkbox" class="tts-continue-input" id="ttsContinuePlayer"><span class="tts-mini-switch" aria-hidden="true"></span><span>Keep reading into the next section</span></label>
     <div class="tts-voice-card"><span id="ttsVoiceAvatar" class="tts-voice-avatar" aria-hidden="true">M</span><div class="tts-voice-copy"><strong id="ttsVoiceName">Maya · Warm</strong><span id="ttsVoiceDescription">Warm, natural and reassuring</span></div></div>
     <p id="ttsVoiceHint" class="tts-voice-hint" aria-live="polite">Uses the smoothest matching voice available on this device. No account or API.</p>
   </div>
@@ -3823,7 +3847,7 @@
     };
 
     const STORAGE_KEY='sie-compass-state-v1';
-    const defaultState={theme:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light',completedLessons:[],quizHistory:[],missedIds:[],reviewMeta:{},cardRatings:{},plan:'standard',completedTasks:[],lastLesson:'l1',timeSeconds:0,lastExam:null,diagnosticScore:null,srs:{},examHistory:[],ttsRate:.96,ttsVoice:'profile:maya',quizDraft:null,lessonMastery:{},examDraft:null,examDate:'',tutor:{log:[],asked:{}},bankVersion:BANK_VERSION};
+    const defaultState={theme:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light',completedLessons:[],quizHistory:[],missedIds:[],reviewMeta:{},cardRatings:{},plan:'standard',completedTasks:[],lastLesson:'l1',timeSeconds:0,lastExam:null,diagnosticScore:null,srs:{},examHistory:[],ttsRate:.96,ttsVoice:'profile:maya',quizDraft:null,lessonMastery:{},examDraft:null,examDate:'',tutor:{log:[],asked:{}},ttsContinue:false,bankVersion:BANK_VERSION};
     function migrateState(st){
       // Answer choices were rebalanced in bank v2, so saved index-based answers from older versions are stale.
       if(st.bankVersion!==BANK_VERSION){st.quizDraft=null;st.examDraft=null;if(st.lastExam&&st.lastExam.order){delete st.lastExam.order;delete st.lastExam.answers;}st.bankVersion=BANK_VERSION;}
@@ -4225,7 +4249,7 @@
       $('#topEyebrow').textContent=`Course lesson ${lessonIndex+1} of ${allLessons.length}`;
       $('#topTitle').textContent=lesson.title;
       $('#main').innerHTML=`<div class="lesson-layout"><div>
-        <section class="lesson-hero"><div class="eyebrow">Course lesson ${lessonIndex+1} of ${allLessons.length} · ${esc(m.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p><div class="lesson-actions" style="margin-top:14px"><button class="soft-btn tts-btn" data-action="tts-lesson">🔊 Listen to this lesson</button></div><div class="lesson-meta"><span>◷ ${lessonMinutes(lesson)} minutes</span><span>${done?'✓ Complete':'Current path stop'}</span><span>${esc(depth.outline)}</span><span>Domain weight ${DOMAINS[lesson.domain].weight}%</span></div></section>
+        <section class="lesson-hero"><div class="eyebrow">Course lesson ${lessonIndex+1} of ${allLessons.length} · ${esc(m.title)}</div><h1>${esc(lesson.title)}</h1><p>${esc(lesson.summary)}</p><div class="lesson-actions" style="margin-top:14px"><button class="soft-btn tts-btn" data-action="tts-lesson">🔊 Listen to this lesson</button><label class="tts-continue-toggle"><input type="checkbox" class="tts-continue-input" ${state.ttsContinue?'checked':''}><span class="tts-mini-switch" aria-hidden="true"></span><span>Keep reading into the next section</span></label></div><div class="lesson-meta"><span>◷ ${lessonMinutes(lesson)} minutes</span><span>${done?'✓ Complete':'Current path stop'}</span><span>${esc(depth.outline)}</span><span>Domain weight ${DOMAINS[lesson.domain].weight}%</span></div></section>
         <div class="coverage-banner"><div><strong>Complete outline coverage for this lesson</strong><span>${esc(depth.outline)} · ${depth.sections.length} teaching sections · case-based mastery lab · ${quizIds.length}-question lesson quiz</span></div><span class="tag green">Long form</span></div>
         <section class="card lesson-block"><div class="eyebrow">Why this matters on test day</div><h2>Turn the fact into a decision</h2><p>${esc(lesson.why)}</p></section>
         <section class="card lesson-block"><h2>Learning objectives</h2><ul>${lesson.objectives.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>
@@ -4244,6 +4268,7 @@
         <section class="card lesson-block lesson-check-cta"><div><div class="eyebrow">Before you continue${mastery?` · best ${mastery.best}%`:''}</div><h2>${mastery?'Strengthen your mastery':'Check that the lesson stuck'}</h2><p>${mastery?`Latest score: ${mastery.last}% across ${mastery.attempts} attempt${mastery.attempts===1?'':'s'}. Retake to improve, or continue through the lesson sequence.`:'Eight carefully mapped questions test only the material in this chapter. Every answer choice receives a full rationale.'}</p><span class="scope-seal">Chapter ${lessonIndex+1} only · no neighboring-chapter questions</span></div><button class="primary-btn" data-action="lesson-quiz" data-lesson="${lesson.id}">${mastery?'Retake':'Take'} ${quizIds.length}-question mastery check →</button></section>
         <nav class="lesson-flow" aria-label="Lesson sequence"><button class="soft-btn flow-prev" data-action="previous-lesson" data-id="${previous?.id||''}" ${previous?'':'disabled'} aria-label="${previous?`Previous lesson: ${esc(previous.title)}`:'This is the first lesson'}">← Previous</button><div class="lesson-flow-status"><strong>Lesson ${lessonIndex+1} of ${allLessons.length}</strong>${esc(DOMAINS[lesson.domain].short)}</div><button class="primary-btn flow-next" data-action="complete-continue" data-id="${lesson.id}" data-next="${next?.id||''}" aria-label="${next?`${done?'Continue':'Complete lesson and continue'} to ${esc(next.title)}`:'Complete the final lesson'}">${next?(done?'Continue →':'Complete & continue →'):'Finish course ✓'}</button></nav>
       </div><aside class="card sticky-card"><span class="tag green">Module ${modules.findIndex(item=>item.id===m.id)+1} of ${modules.length}</span><div class="lesson-nav-list">${m.lessons.map(l=>`<button class="${l.id===lesson.id?'current':''}" data-action="open-lesson" data-id="${l.id}">${state.completedLessons.includes(l.id)?'✓ ':''}${esc(l.title)}</button>`).join('')}</div><div class="bar"><span style="width:${percent(m.lessons.filter(l=>state.completedLessons.includes(l.id)).length,m.lessons.length)}%"></span></div><p style="font-size:12px;margin-top:8px">${m.lessons.filter(l=>state.completedLessons.includes(l.id)).length} of ${m.lessons.length} complete</p><button class="soft-btn" style="width:100%;margin-top:15px" data-action="open-lookup">◈ Quick glossary lookup</button><button class="soft-btn" style="width:100%;margin-top:10px" data-view="course">View full course map</button></aside></div>${sourceNote()}`;
+      ttsDecorateUnits();
     }
 
     function quizPool(domain='mixed',difficulty='all'){
@@ -5388,6 +5413,8 @@
     /* ---------- playback ---------- */
     function ttsShowSegment(seg){
       ttsClearAll();
+      ttsMarkUnit(seg.unitEl||null);
+      if(seg.unitEl&&seg.unitTitle)ttsLabel=seg.unitTitle;
       if(seg.onStart){try{seg.onStart();}catch(err){}}
       if(seg.block&&document.body.contains(seg.block)){
         ttsSentSpans=ttsWrapRange(seg.block,seg.start,seg.end,'tts-sentence');
@@ -5432,7 +5459,7 @@
       }
       u.onend=()=>{
         if(run!==ttsRun||ttsStopping)return;
-        if(ttsIndex+1<ttsQueue.length)ttsSpeakIndex(ttsIndex+1,run);else ttsFinish();
+        if(ttsIndex+1<ttsQueue.length&&!ttsStopsHere(ttsIndex))ttsSpeakIndex(ttsIndex+1,run);else ttsFinish();
       };
       u.onerror=ev=>{
         if(run!==ttsRun||ttsStopping||(ev&&(ev.error==='interrupted'||ev.error==='canceled')))return;
@@ -5451,14 +5478,14 @@
       ttsSpeakIndex(0,ttsRun);
     }
     function ttsFinish(){
-      ttsRun++;ttsClearAll();
+      ttsRun++;ttsClearAll();ttsMarkUnit(null);ttsUnitMode=false;
       ttsPlaying=false;ttsPaused=false;
       ttsRenderPlayer();
     }
     function ttsStop(silent){
       ttsRun++;ttsStopping=true;
       if(TTS_OK)try{speechSynthesis.cancel();}catch(err){}
-      ttsClearAll();
+      ttsClearAll();ttsMarkUnit(null);ttsUnitMode=false;
       ttsQueue=[];ttsIndex=0;ttsPlaying=false;ttsPaused=false;
       ttsStopping=false;
       if(!silent)ttsRenderPlayer();
@@ -5469,6 +5496,7 @@
         if(ttsPaused){speechSynthesis.resume();ttsPaused=false;}
         else{speechSynthesis.pause();ttsPaused=true;}
       }
+      ttsMarkUnit(ttsQueue[ttsIndex]&&ttsQueue[ttsIndex].unitEl||null);
       ttsRenderPlayer();
     }
     function ttsSkip(delta){
@@ -5512,7 +5540,9 @@
       el.hidden=false;
       const pct=ttsQueue.length?Math.round((ttsIndex+1)/ttsQueue.length*100):0;
       $('#ttsLabel').textContent=ttsLabel;
-      $('#ttsCount').textContent=`Sentence ${ttsIndex+1} of ${ttsQueue.length}`;
+      const cur=ttsQueue[ttsIndex];
+      $('#ttsCount').textContent=cur&&cur.unitEl?`Section ${cur.unit+1} of ${cur.unitTotal}`:`Sentence ${ttsIndex+1} of ${ttsQueue.length}`;
+      const ct=$('#ttsContinuePlayer');if(ct)ct.checked=Boolean(state.ttsContinue);
       $('#ttsBar').style.width=pct+'%';
       const pb=$('#ttsPlayPause');
       pb.textContent=ttsPaused?'▶':'❚❚';
@@ -5523,10 +5553,74 @@
       if(desc)desc.textContent=profile.description;
       if(avatar)avatar.textContent=profile.avatar;
     }
+    /* ---------- per-section read-along ----------
+       Every lesson card ("unit") gets its own speaker button. Reading a unit stops at its end,
+       unless "Keep reading" is on, in which case it flows into the following units. The toggle
+       can be flipped while audio is playing and takes effect at the next section boundary. */
+    let ttsUnitMode=false;
+    const TTS_UNIT_SEL='.lesson-layout > div > .lesson-hero, .lesson-layout > div > .lesson-block:not(.check-card):not(.lesson-check-cta), .depth-section';
+    function ttsUnits(){
+      const col=document.querySelector('.lesson-layout > div');
+      return col?[...col.querySelectorAll(TTS_UNIT_SEL)]:[];
+    }
+    function ttsUnitTitle(el){const h=el.querySelector('h1,h2,h3');return h?h.textContent.trim():'This section';}
+    function ttsDecorateUnits(){
+      ttsUnits().forEach((el,i)=>{
+        if(el.querySelector(':scope > .unit-read'))return;
+        el.classList.add('tts-unit');el.dataset.ttsUnit=String(i);
+        const b=document.createElement('button');
+        b.type='button';b.className='unit-read';b.dataset.action='tts-unit';b.dataset.unit=String(i);
+        b.setAttribute('aria-label','Read “'+ttsUnitTitle(el)+'” aloud');b.title='Read this section aloud';
+        b.innerHTML='<span aria-hidden="true">🔊</span>';
+        el.insertBefore(b,el.firstChild);
+      });
+      if(ttsPlaying)ttsMarkUnit(ttsQueue[ttsIndex]&&ttsQueue[ttsIndex].unitEl||null);
+    }
+    function ttsUnitQueue(startIdx){
+      const units=ttsUnits(),q=[];
+      units.forEach((el,i)=>{
+        if(i<startIdx)return;
+        // A unit that contains other units (the "Complete lesson" stack) reads only its own heading.
+        ttsBuildQueue(el).filter(seg=>seg.block.closest('.tts-unit')===el)
+          .forEach(seg=>q.push({...seg,unit:i,unitEl:el,unitTotal:units.length,unitTitle:ttsUnitTitle(el)}));
+      });
+      return q;
+    }
+    function ttsStopsHere(i){
+      if(!ttsUnitMode||state.ttsContinue)return false;
+      const a=ttsQueue[i],b=ttsQueue[i+1];
+      return Boolean(a&&b&&a.unit!==b.unit);
+    }
+    function ttsMarkUnit(el){
+      document.querySelectorAll('.tts-unit.tts-reading').forEach(u=>{if(u!==el)u.classList.remove('tts-reading');});
+      document.querySelectorAll('.unit-read').forEach(b=>{
+        const on=el&&b.parentElement===el;
+        b.classList.toggle('active',Boolean(on));
+        const icon=on?(ttsPaused?'▶':'❚❚'):'🔊';
+        if(b.textContent!==icon)b.innerHTML='<span aria-hidden="true">'+icon+'</span>';
+        b.title=on?(ttsPaused?'Resume reading':'Pause reading'):'Read this section aloud';
+      });
+      if(el)el.classList.add('tts-reading');
+    }
+    function ttsReadUnit(i){
+      const units=ttsUnits(),el=units[i];if(!el)return;
+      const cur=ttsQueue[ttsIndex];
+      if(ttsPlaying&&cur&&cur.unitEl===el){ttsToggle();return;}
+      const queue=ttsUnitQueue(i);
+      if(!queue.length)return toast('Nothing to read here');
+      ttsStart(null,ttsUnitTitle(el),queue);
+      ttsUnitMode=true;
+    }
+    function ttsSetContinue(on){
+      state.ttsContinue=Boolean(on);save();
+      document.querySelectorAll('.tts-continue-input').forEach(x=>{x.checked=state.ttsContinue;});
+      toast(state.ttsContinue?'Keep reading on: audio flows into the next section':'Keep reading off: audio stops after each section');
+    }
     function ttsReadLesson(){
-      const root=document.querySelector('.lesson-layout > div');
+      const queue=ttsUnitQueue(0);
       const lesson=allLessons.find(l=>l.id===selectedLesson)||allLessons[0];
-      ttsStart(root,lesson.title);
+      if(!queue.length)return ttsStart(document.querySelector('.lesson-layout > div'),lesson.title);
+      ttsStart(null,lesson.title,queue);
     }
     function ttsReadGuideSection(id){
       const root=document.getElementById(id);
@@ -6226,6 +6320,7 @@
       else if(a==='drill-next')drillNext();
       else if(a==='drill-exit')drillExit();
       else if(a==='tts-lesson')ttsReadLesson();
+      else if(a==='tts-unit')ttsReadUnit(Number(btn.dataset.unit));
       else if(a==='tts-guide-section')ttsReadGuideSection(btn.dataset.id);
       else if(a==='tts-guide-all')ttsReadGuideAll();
       else if(a==='tts-card'){const c=flashcards.find(x=>x.id===btn.dataset.id);if(c)ttsSpeakCard(c);}
@@ -6260,6 +6355,7 @@
     document.addEventListener('change',e=>{
       if(e.target.id==='cardDomain'){cardFilter=e.target.value;cardDeck=[];cardIndex=0;cardFlipped=false;renderFlashcards();}
       if(e.target.id==='ttsRate')ttsSetRate(e.target.value);
+      if(e.target.classList&&e.target.classList.contains('tts-continue-input'))ttsSetContinue(e.target.checked);
       if(e.target.id==='ttsVoice')ttsSetVoice(e.target.value);
       if(e.target.matches('[data-task-id]')){const id=e.target.dataset.taskId;if(e.target.checked&&!state.completedTasks.includes(id))state.completedTasks.push(id);if(!e.target.checked)state.completedTasks=state.completedTasks.filter(x=>x!==id);save();renderPlanner();}
     });
