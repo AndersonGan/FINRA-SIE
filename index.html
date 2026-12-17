@@ -3371,11 +3371,11 @@
     // test-wise guessing inflate scores. Each question is permuted deterministically by id, so a question
     // always looks the same; numeric-ladder questions keep their ascending order.
     const BANK_VERSION=2;
+    const isLadder=q=>q.choices.every(c=>/^\s*[$~≈]?\s*[\d.,]+\s*%?(\s|$)|^T\+\d|^[$]?[\d.,]+[×x%]/.test(c));
     (function balanceAnswerKey(){
       const hash=s=>{let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
-      const ladder=q=>q.choices.every(c=>/^\s*[$~≈]?\s*[\d.,]+\s*%?(\s|$)|^T\+\d|^[$]?[\d.,]+[×x%]/.test(c));
       practiceQuestions.forEach(q=>{
-        if(ladder(q))return;
+        if(isLadder(q))return;
         const target=hash(q.id)%4;if(target===q.correct)return;
         [q.choices[target],q.choices[q.correct]]=[q.choices[q.correct],q.choices[target]];
         [q.reasons[target],q.reasons[q.correct]]=[q.reasons[q.correct],q.reasons[target]];
@@ -3446,17 +3446,42 @@
     const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
     const esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
     const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+    // Answer order is dealt fresh each time a question is shown, so a letter never gives the answer away.
+    // Within a quiz or mock the correct letters are spread evenly across A–D in random order.
+    // Numeric answers stay in order (ascending or descending). Sessions save the order so resumes and reviews match.
+    function dealOrder(q,target){
+      const ids=q.choices.map((_,i)=>i);
+      if(isLadder(q))return Math.random()<0.5?ids:ids.reverse();
+      const t=target==null?Math.floor(Math.random()*ids.length):target%ids.length;
+      const rest=shuffle(ids.filter(i=>i!==q.correct));rest.splice(t,0,q.correct);return rest;
+    }
+    function presentQ(q,order){
+      const k=q.choices.length,o=Array.isArray(order)&&order.length===k&&[...order].sort().every((v,i)=>v===i)?order:q.choices.map((_,i)=>i);
+      return {...q,choices:o.map(i=>q.choices[i]),reasons:o.map(i=>q.reasons[i]),correct:o.indexOf(q.correct),order:o};
+    }
+    function presentSet(qs,saved){
+      if(saved)return qs.map(q=>presentQ(q,saved[q.id]));
+      const out=new Array(qs.length),need=[0,0,0,0],free=[];
+      shuffle([0,1,2,3]).forEach((k,i)=>need[k]=Math.floor(qs.length/4)+(i<qs.length%4?1:0));
+      // Numeric ladders can only run up or down; point each toward the letter still most needed.
+      qs.forEach((q,i)=>{if(!isLadder(q)){free.push(i);return;}const up=q.choices.map((_,j)=>j),dn=[...up].reverse();
+        const pick=shuffle([up,dn]).sort((a,b)=>need[b.indexOf(q.correct)]-need[a.indexOf(q.correct)])[0];out[i]=presentQ(q,pick);need[out[i].correct]--;});
+      const targets=shuffle(free.map(()=>{const k=need.indexOf(Math.max(...need));need[k]--;return k;}));
+      free.forEach((i,j)=>{out[i]=presentQ(qs[i],dealOrder(qs[i],targets[j]));});
+      return out;
+    }
+    const ordersOf=qs=>Object.fromEntries(qs.map(q=>[q.id,q.order]));
     const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
     const percent=(n,d)=>d?Math.round(n/d*100):0;
     const letters=['A','B','C','D'];
     function serializeQuiz(session=activeQuiz){
       if(!session)return null;
-      return {kind:session.kind,domain:session.domain,questionIds:session.questions.map(q=>q.id),index:session.index,answers:{...session.answers},remaining:session.remaining,timed:session.timed,started:session.started,lessonId:session.lessonId||null,moduleId:session.moduleId||null,struck:session.struck||{}};
+      return {kind:session.kind,domain:session.domain,questionIds:session.questions.map(q=>q.id),orders:ordersOf(session.questions),index:session.index,answers:{...session.answers},remaining:session.remaining,timed:session.timed,started:session.started,lessonId:session.lessonId||null,moduleId:session.moduleId||null,struck:session.struck||{}};
     }
     function persistQuizDraft(){state.quizDraft=serializeQuiz();save();}
     function restoreQuizDraft(){
       const d=state.quizDraft;if(!d||!Array.isArray(d.questionIds))return null;
-      const questions=d.questionIds.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean);if(!questions.length)return null;
+      const questions=presentSet(d.questionIds.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean),d.orders||{});if(!questions.length)return null;
       return {kind:d.kind||'quiz',domain:d.domain||'mixed',questions,index:clamp(Number(d.index)||0,0,questions.length-1),answers:d.answers&&typeof d.answers==='object'?{...d.answers}:{},remaining:Math.max(0,Number(d.remaining)||questions.length*60),timed:Boolean(d.timed),started:Number(d.started)||Date.now(),lessonId:d.lessonId||null,moduleId:d.moduleId||null,struck:d.struck&&typeof d.struck==='object'?d.struck:{}};
     }
     function creditTime(){const now=Date.now();state.timeSeconds+=Math.max(0,Math.round((now-sessionMark)/1000));sessionMark=now;}
@@ -3722,7 +3747,7 @@
       return practiceQuestions.find(q=>q.id===ids[0])||practicePool().find(q=>q.domain===lesson.domain);
     }
     function renderLesson(){
-      const lesson=allLessons.find(l=>l.id===selectedLesson)||allLessons[0],lessonIndex=allLessons.findIndex(l=>l.id===lesson.id),previous=allLessons[lessonIndex-1]||null,next=allLessons[lessonIndex+1]||null,m=modules.find(x=>x.id===lesson.moduleId),depth=lessonDepth[lesson.id],lab=lessonLabs[lesson.id],q=lessonQuestion(lesson),quizIds=lessonQuizIds(lesson),done=state.completedLessons.includes(lesson.id),mastery=state.lessonMastery?.[lesson.id]||null;
+      const lesson=allLessons.find(l=>l.id===selectedLesson)||allLessons[0],lessonIndex=allLessons.findIndex(l=>l.id===lesson.id),previous=allLessons[lessonIndex-1]||null,next=allLessons[lessonIndex+1]||null,m=modules.find(x=>x.id===lesson.moduleId),depth=lessonDepth[lesson.id],lab=lessonLabs[lesson.id],q=(b=>presentQ(b,dealOrder(b)))(lessonQuestion(lesson)),quizIds=lessonQuizIds(lesson),done=state.completedLessons.includes(lesson.id),mastery=state.lessonMastery?.[lesson.id]||null;
       $('#topEyebrow').textContent=`Course lesson ${lessonIndex+1} of ${allLessons.length}`;
       $('#topTitle').textContent=lesson.title;
       $('#main').innerHTML=`<div class="lesson-layout"><div>
@@ -3740,7 +3765,7 @@
         <section class="callout trap lesson-block"><h3>Common trap</h3><p>${esc(lesson.trap)}</p></section>
         <section class="callout lesson-block"><h3>Worked example</h3><p>${esc(lesson.example)}</p></section>
         <section class="callout gold lesson-block"><h3>Memory aid</h3><p>${esc(lesson.memory)}</p></section>
-        <section class="check-card lesson-block" id="quickCheck"><div class="eyebrow">Mini knowledge check</div><h2>${esc(q.stem)}</h2><div class="check-options">${q.choices.map((c,i)=>`<button class="option-btn" data-action="quick-answer" data-index="${i}" data-qid="${q.id}"><span class="option-letter">${letters[i]}</span><span>${esc(c)}</span></button>`).join('')}</div><div id="quickFeedback" aria-live="polite"></div></section>
+        <section class="check-card lesson-block" id="quickCheck"><div class="eyebrow">Mini knowledge check</div><h2>${esc(q.stem)}</h2><div class="check-options">${q.choices.map((c,i)=>`<button class="option-btn" data-action="quick-answer" data-index="${i}" data-qid="${q.id}" data-order="${q.order.join(',')}"><span class="option-letter">${letters[i]}</span><span>${esc(c)}</span></button>`).join('')}</div><div id="quickFeedback" aria-live="polite"></div></section>
         <section class="card lesson-block"><div class="eyebrow">What FINRA is really testing</div><h2>Recognition under pressure</h2><p>${esc(lesson.finra)}</p><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3>Summary sheet</h3><ul>${lesson.summaryPoints.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>
         <section class="card lesson-block lesson-check-cta"><div><div class="eyebrow">Before you continue${mastery?` · best ${mastery.best}%`:''}</div><h2>${mastery?'Strengthen your mastery':'Check that the lesson stuck'}</h2><p>${mastery?`Latest score: ${mastery.last}% across ${mastery.attempts} attempt${mastery.attempts===1?'':'s'}. Retake to improve, or continue through the lesson sequence.`:'Eight carefully mapped questions test only the material in this chapter. Every answer choice receives a full rationale.'}</p><span class="scope-seal">Chapter ${lessonIndex+1} only · no neighboring-chapter questions</span></div><button class="primary-btn" data-action="lesson-quiz" data-lesson="${lesson.id}">${mastery?'Retake':'Take'} ${quizIds.length}-question mastery check →</button></section>
         <nav class="lesson-flow" aria-label="Lesson sequence"><button class="soft-btn flow-prev" data-action="previous-lesson" data-id="${previous?.id||''}" ${previous?'':'disabled'} aria-label="${previous?`Previous lesson: ${esc(previous.title)}`:'This is the first lesson'}">← Previous</button><div class="lesson-flow-status"><strong>Lesson ${lessonIndex+1} of ${allLessons.length}</strong>${esc(DOMAINS[lesson.domain].short)}</div><button class="primary-btn flow-next" data-action="complete-continue" data-id="${lesson.id}" data-next="${next?.id||''}" aria-label="${next?`${done?'Continue':'Complete lesson and continue'} to ${esc(next.title)}`:'Complete the final lesson'}">${next?(done?'Continue →':'Complete & continue →'):'Finish course ✓'}</button></nav>
@@ -3755,7 +3780,7 @@
       if(kind==='diagnostic') pool=[...shuffle(qD1.filter(isOpenQuestion)).slice(0,2),...shuffle(qD2.filter(isOpenQuestion)).slice(0,5),...shuffle(qD3.filter(isOpenQuestion)).slice(0,4),...shuffle(qD4.filter(isOpenQuestion)).slice(0,1)];
       if(unseen){const f=seenIds();pool=pool.filter(q=>!f.has(q.id));if(!pool.length)return toast('You have already seen every question in that pool');}
       if(!pool.length)return toast('No questions match those filters');
-      activeQuiz={kind,domain,questions:shuffle(pool).slice(0,Math.min(count,pool.length)),index:0,answers:{},remaining:Math.min(count,pool.length)*60,timed,started:Date.now(),lessonId,moduleId};
+      activeQuiz={kind,domain,questions:presentSet(shuffle(pool).slice(0,Math.min(count,pool.length))),index:0,answers:{},remaining:Math.min(count,pool.length)*60,timed,started:Date.now(),lessonId,moduleId};
       view='quiz';state.quizDraft=serializeQuiz(activeQuiz);save();history.replaceState(null,'','#quiz');render();$('#main').focus({preventScroll:true});if(timed)setCountdown('quiz');
     }
     function quizAnswerMarkup(q,chosen){
@@ -3766,11 +3791,11 @@
     function toggleStrike(session,q,i){session.struck=session.struck||{};const cur=new Set(session.struck[q.id]||[]);cur.has(i)?cur.delete(i):cur.add(i);session.struck[q.id]=[...cur];}
     function persistExamDraft(){
       if(!activeExam||activeExam.report)return;
-      state.examDraft={mockId:activeExam.mockId,ids:activeExam.questions.map(q=>q.id),index:activeExam.index,answers:activeExam.answers,flags:activeExam.flags,struck:activeExam.struck||{},remaining:activeExam.remaining,started:activeExam.started,savedAt:Date.now(),bankVersion:BANK_VERSION};save();
+      state.examDraft={mockId:activeExam.mockId,ids:activeExam.questions.map(q=>q.id),orders:ordersOf(activeExam.questions),index:activeExam.index,answers:activeExam.answers,flags:activeExam.flags,struck:activeExam.struck||{},remaining:activeExam.remaining,started:activeExam.started,savedAt:Date.now(),bankVersion:BANK_VERSION};save();
     }
     function restoreExamDraft(){
       const d=state.examDraft;if(!d||d.bankVersion!==BANK_VERSION)return null;
-      const questions=d.ids.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean);if(questions.length!==d.ids.length)return null;
+      const questions=presentSet(d.ids.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean),d.orders||{});if(questions.length!==d.ids.length)return null;
       return {mockId:d.mockId,questions,index:d.index||0,answers:d.answers||{},flags:d.flags||[],struck:d.struck||{},remaining:d.remaining,started:d.started};
     }
     function quizQuestionMarkup(session,isExam=false){
@@ -3847,7 +3872,7 @@
     function lastScoreFor(mockId){const h=(state.examHistory||[]).filter(x=>x.mockId===mockId);return h.length?h[h.length-1]:null;}
     function startExam(mockId){
       const id=mockId||'random';
-      activeExam={mockId:id,questions:buildMock(id),index:0,answers:{},flags:[],struck:{},remaining:6300,started:Date.now()};
+      activeExam={mockId:id,questions:presentSet(buildMock(id)),index:0,answers:{},flags:[],struck:{},remaining:6300,started:Date.now()};
       examReviewOpen=false;view='exam';history.replaceState(null,'','#exam');persistExamDraft();renderExam();setCountdown('exam');
     }
     function renderExam(){
@@ -3869,13 +3894,13 @@
       clearTimer();state.examDraft=null;const s=activeExam,seenBefore=new Set(seenIds().keys()),res=recordResults(s,'exam');
       const byDomain={};Object.keys(DOMAINS).forEach(id=>{const rs=res.results.filter(x=>x.domain===id);byDomain[id]={correct:rs.filter(x=>x.correct).length,total:rs.length,percent:percent(rs.filter(x=>x.correct).length,rs.length)}});
       const mockId=s.mockId||'random',freshRs=res.results.filter(r=>!seenBefore.has(r.id)),fresh={total:freshRs.length,correct:freshRs.filter(r=>r.correct).length};fresh.percent=percent(fresh.correct,fresh.total);
-      const report={date:new Date().toISOString(),mockId,label:(mockDefs.find(m=>m.id===mockId)||{}).name||'Mock',correct:res.correct,percent:res.percent,byDomain,fresh,timedOut,unanswered:75-Object.keys(s.answers).length,results:res.results,order:s.questions.map(q=>q.id),answers:{...s.answers}};
+      const report={date:new Date().toISOString(),mockId,label:(mockDefs.find(m=>m.id===mockId)||{}).name||'Mock',correct:res.correct,percent:res.percent,byDomain,fresh,timedOut,unanswered:75-Object.keys(s.answers).length,results:res.results,order:s.questions.map(q=>q.id),orders:ordersOf(s.questions),answers:{...s.answers}};
       state.lastExam=report;state.examHistory=[...(state.examHistory||[]),{mockId,label:report.label,percent:report.percent,correct:report.correct,date:report.date,freshPercent:fresh.total>=40?fresh.percent:undefined,repeats:75-fresh.total}].slice(-20);
       creditTime();save();activeExam={report};examReviewOpen=false;renderExamReport(report);
     }
     function examReviewHTML(report){
       if(!report.order)return '';
-      return report.order.map((qid,i)=>{const q=practiceQuestions.find(x=>x.id===qid);if(!q)return '';const chosen=report.answers[qid];const correct=chosen===q.correct;return `<article class="review-q ${chosen===undefined?'wrong':correct?'correct':'wrong'}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="tag" style="color:${DOMAINS[q.domain].color}">${esc(DOMAINS[q.domain].short)}</span><span class="tag ${correct?'green':'coral'}">${chosen===undefined?'Unanswered':correct?'Correct':'Missed'}</span></div><p style="margin:8px 0"><strong>${i+1}. ${esc(q.stem)}</strong></p>${q.choices.map((c,ci)=>`<div class="rq-choice ${ci===q.correct?'correct':ci===chosen&&!correct?'chosen-wrong':''}">${letters[ci]}. ${esc(c)}${ci===q.correct?' ✓':ci===chosen&&!correct?' ✗ your answer':''}</div>`).join('')}<p style="margin-top:9px;color:var(--muted);font-size:13px"><strong>Why:</strong> ${esc(q.reasons[q.correct])} <em>${esc(q.takeaway)}</em></p>${qxExplainHTML(q,chosen,'rev-'+q.id)}</article>`}).join('');
+      return report.order.map((qid,i)=>{const base=practiceQuestions.find(x=>x.id===qid);if(!base)return '';const q=presentQ(base,(report.orders||{})[qid]);const chosen=report.answers[qid];const correct=chosen===q.correct;return `<article class="review-q ${chosen===undefined?'wrong':correct?'correct':'wrong'}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="tag" style="color:${DOMAINS[q.domain].color}">${esc(DOMAINS[q.domain].short)}</span><span class="tag ${correct?'green':'coral'}">${chosen===undefined?'Unanswered':correct?'Correct':'Missed'}</span></div><p style="margin:8px 0"><strong>${i+1}. ${esc(q.stem)}</strong></p>${q.choices.map((c,ci)=>`<div class="rq-choice ${ci===q.correct?'correct':ci===chosen&&!correct?'chosen-wrong':''}">${letters[ci]}. ${esc(c)}${ci===q.correct?' ✓':ci===chosen&&!correct?' ✗ your answer':''}</div>`).join('')}<p style="margin-top:9px;color:var(--muted);font-size:13px"><strong>Why:</strong> ${esc(q.reasons[q.correct])} <em>${esc(q.takeaway)}</em></p>${qxExplainHTML(q,chosen,'rev-'+q.id)}</article>`}).join('');
     }
     function renderExamReport(report){
       $('#topEyebrow').textContent='Mock exam report';$('#topTitle').textContent='Evidence first. Remediation next.';
@@ -3938,7 +3963,7 @@
     function showDialog(html){$('#dialogBody').innerHTML=html;$('#dialog').showModal();}
     function closeDialog(){$('#dialog').close();}
     function quickAnswer(btn){
-      const q=practiceQuestions.find(x=>x.id===btn.dataset.qid),chosen=Number(btn.dataset.index),wrap=btn.closest('.check-card');
+      const q=presentQ(practiceQuestions.find(x=>x.id===btn.dataset.qid),String(btn.dataset.order||'').split(',').filter(Boolean).map(Number)),chosen=Number(btn.dataset.index),wrap=btn.closest('.check-card');
       wrap.querySelectorAll('.option-btn').forEach((b,i)=>{b.disabled=true;b.classList.toggle('correct',i===q.correct);b.classList.toggle('incorrect',i===chosen&&i!==q.correct)});
       wrap.querySelector('#quickFeedback').innerHTML=`<div class="callout ${chosen===q.correct?'':'trap'}"><h3>${chosen===q.correct?'Correct':'Not quite'}</h3><p>${esc(q.reasons[chosen])}</p><p><strong>Takeaway:</strong> ${esc(q.takeaway)}</p></div>${qxExplainHTML(q,chosen,'lc-'+q.id)}`;
     }
@@ -4515,7 +4540,7 @@
         }
       }
       if(!pool.length)pool=practicePool();
-      const q=pool[Math.floor(Math.random()*pool.length)];
+      const pick=pool[Math.floor(Math.random()*pool.length)],q=presentQ(pick,dealOrder(pick));
       return {blocks:[{type:'text',text:pool.length<practiceQuestions.length
           ? 'Here’s a question on that topic — pick your answer:'
           : 'Here’s a question from your practice bank — pick your answer:'},
@@ -5140,7 +5165,7 @@
         toast('No closely related questions in the bank for this one');
         return;
       }
-      drillState.current=first;
+      drillState.current=presentQ(first,dealOrder(first));
       drillState.seen.push(first.id);
       renderDrill();
     }
@@ -5158,7 +5183,7 @@
       if(!drillState)return;
       const nxt=drillPick();
       if(!nxt){toast('That is every related question in the bank');return;}
-      drillState.current=nxt;
+      drillState.current=presentQ(nxt,dealOrder(nxt));
       drillState.seen.push(nxt.id);
       drillState.chosen=undefined;
       renderDrill();
@@ -5220,7 +5245,7 @@
             if(i===q.correct)cls+=' correct';
             else if(i===st)cls+=' wrong';
           }
-          return '<button class="'+cls+'" type="button" data-action="as-quiz" data-mi="'+mi+'" data-qid="'+esc(q.id)+'" data-index="'+i+'"'+(st!==undefined?' disabled':'')+'>'+
+          return '<button class="'+cls+'" type="button" data-action="as-quiz" data-mi="'+mi+'" data-qid="'+esc(q.id)+'" data-index="'+i+'" data-right="'+(i===q.correct?1:0)+'"'+(st!==undefined?' disabled':'')+'>'+
             '<span class="as-quiz-letter">'+'ABCD'[i]+'</span><span>'+esc(c)+'</span></button>';
         }).join('');
         let fb='';
@@ -5494,7 +5519,7 @@
       else if(a==='as-quiz'){
         asQuizState[btn.dataset.mi+'|'+btn.dataset.qid]=Number(btn.dataset.index);
         const pq=practiceQuestions.find(x=>x.id===btn.dataset.qid);
-        if(pq&&Number(btn.dataset.index)!==pq.correct){markMissed(pq.id);save();}
+        if(pq&&btn.dataset.right!=='1'){markMissed(pq.id);save();}
         asRenderLog();
       }
       else if(a==='as-jump'){
