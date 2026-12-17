@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SIE Compass is a complete offline FINRA SIE prep system: 32 long-form lessons, 600+ original practice questions with full rationales, 32 mastery labs, chapter-scoped quizzes, module and domain quizzes, spaced-repetition flashcards, a searchable glossary, formulas, calculators, analytics, and five full-length 75-question mock exams plus unlimited randomized forms, updated for 2026 FINRA rule changes.">
+  <meta name="description" content="SIE Compass is a complete offline FINRA SIE prep system: 32 long-form lessons, 600+ original practice questions with full rationales, 32 mastery labs, chapter-scoped quizzes, module and domain quizzes, spaced-repetition flashcards, a searchable glossary, formulas, calculators, analytics, and five full-length 80-question mock exams (75 scored plus 5 pretest) plus unlimited randomized forms, updated for 2026 FINRA rule changes.">
   <title>SIE Compass — Focused FINRA SIE Prep</title>
   <style>
     :root {
@@ -3403,7 +3403,333 @@
         ['A bar removes an individual from association with any member.','Correct. Expulsion terminates a firm’s FINRA membership.','Suspension can apply to firms or individuals.','Fines can apply to firms or individuals.'],
         'Bar = individual. Expulsion = firm. Censure, fines and suspensions apply to both.')
     ];
-    const practiceQuestions = [...questions,...lessonQuestions,...masteryQuestions,...chapterQuestions,...chapterPoolQuestions,...extraBank,...expansionQuestions,...gapQuestions];
+    // Exam-style questions: EXCEPT/NOT items ('e' ids) and short case scenarios ('s' ids).
+    // Like the 'w' set, they stay out of the fixed mock forms; they feed practice, random mocks and the mock pretest slots.
+    const examStyleQuestions = [
+      C('e01','l1','Regulators','easy','All of the following are self-regulatory organizations EXCEPT',
+        ['FINRA','the MSRB','Cboe','the SEC'],3,
+        ['FINRA is an SRO: it writes and enforces rules for its member broker-dealers.','The MSRB is an SRO that writes rules for municipal securities dealers and advisers.','Exchanges such as Cboe are SROs that regulate their own members.','Correct. The SEC is a federal government agency that oversees the SROs; it is not one itself.'],
+        'SROs (FINRA, MSRB, exchanges) work under SEC oversight. The SEC is the government regulator, not an SRO.'),
+      C('e02','l1','Investor protection','medium','SIPC protection would cover all of the following at a failed member firm EXCEPT',
+        ['cash held in a customer’s brokerage account','stock held in a customer’s brokerage account','a drop in a stock’s market price','Treasury bonds held in a customer’s account'],2,
+        ['Covered: customer cash is protected up to $250,000 within the $500,000 limit.','Covered: customer securities missing at a failed firm are protected.','Correct. SIPC replaces missing customer property; it never covers market losses.','Covered: Treasury securities held for the customer are protected like other securities.'],
+        'SIPC = missing assets at a failed firm, up to $500,000 ($250,000 cash). Market losses are never covered.'),
+      C('e03','l2','Market participants','medium','Which of the following is NOT a typical function of a clearing (carrying) firm?',
+        ['holding customer cash and securities','settling trades for introducing firms','sending confirmations and account statements','writing an exchange’s listing rules'],3,
+        ['Clearing firms carry customer accounts and hold the assets.','Settling trades for introducing firms is the core clearing role.','Clearing firms commonly produce confirmations and statements.','Correct. Listing standards are set by the exchange itself, an SRO, not by a clearing firm.'],
+        'Introducing firm: opens accounts and takes orders. Clearing firm: holds assets, clears, settles, sends statements.'),
+      C('e04','l4','Underwriting','medium','During the cooling-off period, a registered representative may do all of the following EXCEPT',
+        ['deliver a preliminary prospectus','take nonbinding indications of interest','accept a customer’s payment for the shares','publish a notice naming the issue and price range'],2,
+        ['Allowed: the red herring may be delivered before effectiveness.','Allowed: indications of interest can be gathered as long as they are not binding.','Correct. No sales or payments may be accepted until the registration is effective.','Allowed: a tombstone-style notice limited to basic facts is permitted.'],
+        'Cooling-off: red herring and indications of interest only. No sales, no payment, no sales literature.'),
+      C('e05','l5','Monetary policy','medium','All of the following are tools of Federal Reserve monetary policy EXCEPT',
+        ['buying and selling Treasuries in the open market','changing the discount rate','changing federal income tax rates','setting the interest paid on bank reserves'],2,
+        ['Open-market operations are the Fed’s most-used tool.','The discount rate is set by the Fed for loans to banks.','Correct. Tax rates are fiscal policy, set by Congress and the President.','Interest on reserve balances is a Fed tool for steering short-term rates.'],
+        'Fed = monetary policy (open market, discount rate, interest on reserves). Congress = fiscal policy (taxes and spending).'),
+      C('e06','l6','Economic indicators','medium','Which of the following is NOT a leading economic indicator?',
+        ['building permits for new housing','weekly initial jobless claims','the S&P 500 stock index','gross domestic product (GDP)'],3,
+        ['Building permits signal future construction activity, so they lead.','Initial jobless claims change before broader employment does.','Stock prices tend to move ahead of the economy.','Correct. GDP measures current output and is a coincident indicator.'],
+        'Leading: permits, claims, stock prices, new orders. Coincident: GDP, industrial production. Lagging: unemployment duration, CPI, prime rate.'),
+      C('e07','l7','Equity rights','easy','Common stockholders generally have all of the following rights EXCEPT',
+        ['the right to vote for directors','the right to receive declared dividends','a claim ahead of bondholders in liquidation','the right to inspect certain corporate records'],2,
+        ['Voting for the board is a core common-stock right.','Once the board declares a dividend, common holders are entitled to it.','Correct. Common stock is paid last, after creditors and preferred holders.','Shareholders can inspect specified books and records.'],
+        'Common stock: votes, declared dividends, records access, limited liability. Last in line in liquidation.'),
+      C('e08','l7','Preferred stock','medium','Which feature is NOT typical of straight preferred stock?',
+        ['a stated dividend rate','priority over common for dividends','a fixed maturity date','limited or no voting rights'],2,
+        ['Preferred pays a stated rate, usually a percent of par.','Preferred dividends are paid before any common dividend.','Correct. Straight preferred is perpetual equity with no maturity date.','Most preferred stock has little or no vote.'],
+        'Preferred: fixed rate, dividend and liquidation priority over common, usually no vote, no maturity.'),
+      C('e09','l8','ADRs','medium','All of the following are true of American depositary receipts EXCEPT',
+        ['they trade in U.S. dollars','they are issued by a U.S. depositary bank','they remove currency risk','dividends are converted into dollars'],2,
+        ['True: ADRs are priced and traded in dollars.','True: a U.S. bank holds the foreign shares and issues the receipts.','Correct. The underlying shares are priced in a foreign currency, so currency risk remains.','True: the depositary converts foreign dividends to dollars.'],
+        'ADR = dollar-priced receipt for foreign shares. Currency, political and issuer risk all remain.'),
+      C('e10','l9','Bond prices','medium','When market interest rates rise, all of the following are generally true EXCEPT',
+        ['prices of existing fixed-rate bonds fall','longer bonds fall more than shorter ones','coupons on existing fixed-rate bonds rise','yields on newly issued bonds tend to be higher'],2,
+        ['Price and yield move inversely, so existing prices fall.','Longer maturities are more sensitive to rate changes.','Correct. A fixed coupon never changes; only the price adjusts.','New issues come to market at the higher prevailing rates.'],
+        'Rates up, prices down. Longer maturity and lower coupon mean bigger price swings. Fixed coupons stay fixed.'),
+      C('e11','l10','Government debt','medium','Which of the following is NOT a direct obligation of the U.S. Treasury?',
+        ['Treasury bills','Treasury notes','TIPS','Fannie Mae MBS'],3,
+        ['T-bills are direct Treasury debt.','T-notes are direct Treasury debt.','TIPS are direct Treasury debt with inflation-adjusted principal.','Correct. Fannie Mae is a government-sponsored enterprise; its securities are not direct Treasury obligations.'],
+        'Direct Treasury: bills, notes, bonds, TIPS, STRIPS. GNMA has full faith and credit; Fannie Mae and Freddie Mac do not.'),
+      C('e12','l11','Money market','easy','All of the following are money market instruments EXCEPT',
+        ['commercial paper','Treasury bills','bankers’ acceptances','20-year revenue bonds'],3,
+        ['Commercial paper is short-term corporate debt.','T-bills mature in a year or less.','Bankers’ acceptances are short-term trade-finance instruments.','Correct. A 20-year bond is a long-term capital-market security.'],
+        'Money market = high-quality debt maturing in about a year or less.'),
+      C('e13','l11','Municipal bonds','medium','Which is NOT a typical source of repayment for a municipal revenue bond?',
+        ['tolls collected on a bridge','water and sewer user fees','airport landing fees','general property taxes'],3,
+        ['Tolls are classic revenue-bond backing.','Utility user fees back many revenue bonds.','Airport fees support airport revenue bonds.','Correct. Property-tax power backs general obligation bonds, not revenue bonds.'],
+        'Revenue bond = paid from the project’s own income. GO bond = backed by taxing power.'),
+      C('e14','l12','Options basics','easy','An investor who buys a call option has all of the following EXCEPT',
+        ['the right to buy the stock at the strike price','a maximum loss equal to the premium','an obligation to sell the stock if assigned','a bullish view of the stock'],2,
+        ['A call buyer holds the right to buy at the strike price.','The most a buyer can lose is the premium paid.','Correct. Obligations belong to the writer; the buyer is never assigned.','Call buyers profit when the stock rises.'],
+        'Buyers have rights; writers have obligations. Long call = bullish, risk limited to premium.'),
+      C('e15','l13','Option risk','medium','All of the following positions have unlimited potential loss EXCEPT',
+        ['a short sale of stock','a naked short call','a long put','a short sale of an ETF'],2,
+        ['A shorted stock can rise without limit.','An uncovered call writer must deliver shares at any price.','Correct. A put buyer can lose only the premium paid.','A shorted ETF can also rise without limit.'],
+        'Unlimited loss: short stock and naked short calls. Long options risk only the premium.'),
+      C('e16','l14','Investment companies','easy','All of the following are true of open-end mutual funds EXCEPT',
+        ['shares are redeemed at the next computed NAV','the fund continuously issues new shares','shares trade on an exchange during the day','buyers must receive a prospectus'],2,
+        ['Forward pricing at the next NAV applies to redemptions.','Open-end funds issue new shares on demand.','Correct. Intraday exchange trading describes ETFs and closed-end funds.','Mutual funds are in continuous offering and deliver a prospectus.'],
+        'Open-end: bought from and redeemed with the fund at the next NAV. ETF and closed-end: trade on an exchange.'),
+      C('e17','l15','Fund discounts','medium','A Class A share buyer can generally reduce the sales charge through all of the following EXCEPT',
+        ['a letter of intent covering 13 months','rights of accumulation','combining purchases with a spouse','splitting money across fund families'],3,
+        ['An LOI lets planned purchases over 13 months count toward a breakpoint.','ROA counts existing holdings toward the next breakpoint.','Household members can usually combine purchases.','Correct. Splitting across fund families lowers each purchase and can mean missing a breakpoint.'],
+        'Breakpoint tools: LOI, ROA, household combining, exchanges within the family.'),
+      C('e18','l16','Variable annuities','medium','All of the following describe a variable annuity EXCEPT',
+        ['the owner bears the investment risk','earnings grow tax-deferred','the separate account is FDIC insured','selling it requires a securities license'],2,
+        ['Separate-account values move with the chosen subaccounts.','Taxes are deferred until money is withdrawn.','Correct. Separate-account assets are securities, not insured deposits.','Because it is a security, a rep needs a securities registration plus an insurance license.'],
+        'Variable annuity = security + insurance contract. Owner bears market risk; growth is tax-deferred.'),
+      C('e19','l17','529 plans','medium','Which statement about 529 savings plans is NOT accurate?',
+        ['the account owner keeps control','qualified withdrawals are free of federal tax','contributions are federally deductible','the beneficiary can be changed to a family member'],2,
+        ['The owner, not the beneficiary, controls the account.','Earnings come out federally tax-free when used for qualified expenses.','Correct. There is no federal deduction; some states offer one.','A beneficiary change within the family keeps the tax benefits.'],
+        '529: after-tax contributions (maybe a state deduction), tax-free qualified withdrawals, owner control.'),
+      C('e20','l18','DPPs','medium','All of the following are typical features of a DPP limited partnership EXCEPT',
+        ['pass-through of income and losses','limited liability for limited partners','daily liquidity on an exchange','a general partner who runs the business'],2,
+        ['Income, losses and deductions flow through to partners.','Limited partners can lose only what they invested.','Correct. DPP interests are generally illiquid with little secondary market.','The GP manages the partnership and has unlimited liability.'],
+        'DPP: flow-through taxation, illiquid, GP manages with unlimited liability, LPs have limited liability.'),
+      C('e21','l20','Order types','medium','Which order does NOT set a limit on the execution price?',
+        ['buy limit','sell limit','sell stop','sell stop-limit'],2,
+        ['A buy limit fills only at the limit or lower.','A sell limit fills only at the limit or higher.','Correct. Once triggered, a stop becomes a market order and can fill at any price.','After triggering, a stop-limit becomes a limit order with a price floor.'],
+        'Stop = becomes a market order (execution, no price control). Stop-limit = becomes a limit order (price control, may not fill).'),
+      C('e22','l21','Settlement','medium','Under T+1 settlement, which statement is NOT accurate?',
+        ['regular-way stock trades settle one business day after trade date','the ex-dividend date is usually the same day as the record date','a buyer on the ex-dividend date receives the dividend','a buyer the business day before the ex-date receives the dividend'],2,
+        ['Accurate: regular-way equity settlement is T+1.','Accurate: under T+1, the ex-date generally equals the record date.','Correct. Buying on the ex-date settles too late to be on the record date.','Accurate: buying the day before the ex-date settles by the record date.'],
+        'T+1: ex-date = record date. Buy before the ex-date to get the dividend.'),
+      C('e23','l22','Joint accounts','medium','Which statement about a JTWROS account is NOT accurate?',
+        ['each owner has an undivided interest','the survivor receives the account at an owner’s death','a deceased owner’s share passes to that owner’s heirs','either owner may generally enter orders'],2,
+        ['JTWROS owners share an undivided interest.','Right of survivorship passes the account to the surviving owner.','Correct. Passing a share to the estate or heirs describes tenants in common.','Joint owners can each trade; checks go to all owners.'],
+        'JTWROS: survivor takes all. TIC: each share goes to its owner’s estate.'),
+      C('e24','l22','Custodial accounts','easy','All of the following are true of an UTMA account EXCEPT',
+        ['the assets belong to the minor','there is one custodian and one minor','gifts to the account are irrevocable','it may be opened as a margin account'],3,
+        ['Custodial assets are the minor’s property.','Each custodial account has exactly one custodian and one minor.','A gift to a minor cannot be taken back.','Correct. Custodial accounts must be cash accounts; no margin.'],
+        'UTMA/UGMA: one minor, one custodian, irrevocable gift, cash account only, minor’s SSN.'),
+      C('e25','l30','Margin','medium','All of the following are true of a margin account EXCEPT',
+        ['Reg T initial margin is generally 50%','the customer pays interest on the debit balance','the firm may sell securities after a maintenance call','losses cannot exceed the customer’s deposit'],3,
+        ['Reg T currently sets initial margin at 50% of the purchase.','Borrowed money accrues interest charged to the customer.','The margin agreement lets the firm liquidate positions to meet calls.','Correct. Leverage means losses can exceed the amount deposited.'],
+        'Margin = borrowing. Reg T 50% initial, $2,000 minimum equity, 25% FINRA maintenance; losses can exceed the deposit.'),
+      C('e26','l31','Retirement accounts','easy','Which is NOT a feature of a Roth IRA?',
+        ['contributions are made with after-tax money','qualified withdrawals are tax-free','the original owner has no required distributions','contributions are deductible in the year made'],3,
+        ['Roth money goes in after tax.','Qualified withdrawals, including earnings, are tax-free.','Roth IRAs have no lifetime RMDs for the original owner.','Correct. Deductible contributions describe a traditional IRA.'],
+        'Roth: after-tax in, tax-free out, no RMDs for the owner. Traditional: maybe deductible in, taxed out, RMDs at 73.'),
+      C('e27','l23','AML red flags','medium','All of the following are money-laundering red flags EXCEPT',
+        ['repeated cash deposits just under $10,000','wires to high-risk countries with no clear purpose','reluctance to provide identification','steady deposits by a long-time client'],3,
+        ['Deposits sized to dodge reporting suggest structuring.','Unexplained wires to high-risk places are a classic red flag.','Refusing to give ID is a CIP and AML warning sign.','Correct. Ordinary, consistent investing is not suspicious.'],
+        'Red flags: structuring, unexplained wires, ID reluctance, activity that does not fit the customer’s profile.'),
+      C('e28','l23','Customer identification','medium','A firm’s Customer Identification Program must collect all of the following from an individual EXCEPT',
+        ['name','date of birth','residential address','annual income'],3,
+        ['Name is required under CIP.','Date of birth is required for individuals.','A residential or business street address is required.','Correct. Income is suitability information on the account form, not a CIP element; the fourth CIP item is a taxpayer ID number.'],
+        'CIP four: name, date of birth, address, taxpayer ID number.'),
+      C('e29','l24','Communications','medium','All of the following are retail communications EXCEPT',
+        ['a newspaper advertisement','a firm website open to the public','a letter to 20 retail investors','a television commercial'],2,
+        ['Ads available to the public are retail communications.','A public website reaches more than 25 retail investors.','Correct. 25 or fewer retail investors within 30 days is correspondence.','Broadcast ads are retail communications.'],
+        'Retail communication: more than 25 retail investors in 30 days. Correspondence: 25 or fewer.'),
+      C('e30','l24','Best interest','medium','Reg BI’s care obligation requires a broker-dealer to consider all of the following EXCEPT',
+        ['the product’s risks and rewards','the product’s costs, including fees and loads','reasonably available alternatives','which product pays the rep the most'],3,
+        ['Risks and rewards are part of the care analysis.','Cost is a required factor, though not the only one.','Alternatives must be weighed before recommending.','Correct. Rep compensation is a conflict to manage, not a factor in favor of a recommendation.'],
+        'Care obligation: reasonable basis, customer-specific, and quantitative, weighing costs and alternatives.'),
+      C('e31','l25','Manipulation','easy','All of the following are forms of market manipulation EXCEPT',
+        ['wash trading','marking the close','a pump-and-dump scheme','dollar-cost averaging'],3,
+        ['Wash trades create fake volume with no real change in ownership.','Trading near the close to move the closing price is manipulation.','Hyping a stock with false claims and then selling is manipulation.','Correct. Investing a fixed amount on a schedule is a legitimate strategy.'],
+        'Manipulation: wash trades, matched orders, marking the close, pump and dump, spoofing.'),
+      C('e32','l26','Prohibited activities','medium','A registered representative may do all of the following EXCEPT',
+        ['accept a check made payable to the firm','borrow from a customer that is a bank, under firm procedures','share in an account with written approval','promise to cover a customer’s losses'],3,
+        ['Checks payable to the firm or its clearing firm are proper.','Loans from customers in the lending business are an allowed category.','Sharing is allowed with written firm and customer approval, generally in proportion to the rep’s investment.','Correct. Guaranteeing a customer against loss is prohibited.'],
+        'Never: guarantees against loss, checks payable to the rep, unapproved sharing or borrowing.'),
+      C('e33','l26','Financial exploitation','hard','Under FINRA Rule 2165, all of the following are true EXCEPT',
+        ['it covers specified adults, including customers 65 and older','the firm generally notifies the trusted contact unless that person is suspected','a temporary hold gives the firm time to investigate','the firm must freeze all trading in the account'],3,
+        ['Specified adults include customers 65 and older and certain impaired adults.','The trusted contact is notified unless that person is the suspected exploiter.','The hold buys time to review and escalate.','Correct. The rule permits a hold on specific disbursements or transactions; it does not require freezing the whole account.'],
+        'Rule 2165: permissive temporary hold when exploitation is suspected; Rule 4512: ask for a trusted contact.'),
+      C('e34','l27','Statutory disqualification','medium','All of the following can cause statutory disqualification EXCEPT',
+        ['a felony conviction within the past 10 years','a securities-related misdemeanor within 10 years','expulsion by a self-regulatory organization','failing the SIE on a first attempt'],3,
+        ['Felony convictions within 10 years are disqualifying.','Certain misdemeanors, such as securities-related ones, are disqualifying.','SRO expulsion or bar is disqualifying.','Correct. Failing an exam just means waiting and retaking it.'],
+        'SD triggers: felonies (10 yrs), certain misdemeanors (10 yrs), SRO expulsion or bar, certain injunctions and false filings.'),
+      C('e35','l27','Continuing education','medium','Which statement about continuing education is NOT accurate?',
+        ['the Regulatory Element is due each year by December 31','the Firm Element applies to all registered persons','missing the Regulatory Element can make a person CE inactive','passing the SIE permanently satisfies all CE'],3,
+        ['Regulatory Element content is annual, due by December 31.','Since 2023 the Firm Element covers every registered person.','A missed Regulatory Element leads to CE-inactive status.','Correct. The SIE is a qualification exam; CE is an ongoing duty.'],
+        'CE: Regulatory Element (FINRA, annual) plus Firm Element (firm plan, annual). The SIE never replaces CE.'),
+      C('e36','l28','Form U4','medium','All of the following must generally be reported by amending Form U4 EXCEPT',
+        ['a felony charge','a customer complaint alleging sales-practice violations','a personal bankruptcy filing','a minor speeding ticket'],3,
+        ['Felony charges are reportable.','Written complaints alleging sales-practice violations can be reportable.','Bankruptcy filings are reportable financial disclosures.','Correct. Minor traffic offenses are not U4 disclosures.'],
+        'Amend U4 within 30 days for reportable events (10 days for some statutory-disqualification events).'),
+      C('e37','l28','Outside activities','medium','Which activity generally does NOT require prior written notice to the firm?',
+        ['paid weekend work as a tax preparer','serving as a paid director of a private company','selling insurance through an outside agency','unpaid volunteer work at a food bank'],3,
+        ['Paid outside work is an outside business activity requiring notice.','Paid directorships are outside business activities.','Outside insurance sales are a business activity requiring notice.','Correct. Notice is aimed at compensated activity; unpaid charitable volunteering generally falls outside it.'],
+        'Outside business activity: compensated work (or an expectation of pay) needs prior written notice.'),
+      C('e38','l29','Securities Act of 1933','medium','All of the following are exempt from registration under the Securities Act of 1933 EXCEPT',
+        ['U.S. Treasury securities','municipal bonds','commercial paper maturing within 270 days','shares of an open-end mutual fund'],3,
+        ['Government securities are exempt.','Municipal securities are exempt.','Short-term commercial paper (270 days or less) is exempt.','Correct. Mutual fund shares must be registered and sold with a prospectus.'],
+        '1933 Act exempt: governments, munis, bank securities, commercial paper ≤270 days. Funds and variable annuities register.'),
+      C('e39','l32','Arbitration','medium','All of the following are true of FINRA arbitration EXCEPT',
+        ['awards are generally final and binding','claims of $50,000 or less can use simplified arbitration','a predispute agreement can require customers to arbitrate','either side can appeal an award to the SEC'],3,
+        ['Awards are final, with very narrow court review.','Simplified arbitration handles smaller claims, often on the papers.','Customers who sign a predispute agreement generally must arbitrate.','Correct. There is no SEC appeal of an arbitration award.'],
+        'Arbitration: binding, limited court review. Discipline: NAC, then SEC, then federal court.'),
+      C('e40','l32','FINRA discipline','easy','Which is NOT a sanction FINRA can impose?',
+        ['censure','monetary fine','bar','jail time'],3,
+        ['A censure is a formal reprimand.','Fines are a common sanction.','A bar removes a person from the industry.','Correct. Only courts can impose prison; FINRA sanctions are regulatory.'],
+        'FINRA sanctions: censure, fine, suspension, bar (individuals), expulsion (firms).'),
+
+      C('s01','l3','Markets','medium','Pension Fund A sells 200,000 shares of a listed stock directly to Pension Fund B through an electronic network, with no broker-dealer in between. Where did the trade occur?',
+        ['primary market','third market','fourth market','OTC bulletin board'],2,
+        ['No new shares were issued, so this is not the primary market.','The third market is listed stock traded OTC through a broker-dealer.','Correct. Institution-to-institution trading without a broker-dealer is the fourth market.','No dealer quote or OTC venue is involved.'],
+        'Third market: listed stock OTC via a dealer. Fourth market: institution to institution, no broker-dealer.'),
+      C('s02','l4','Underwriting','medium','XYZ Corp. hires an underwriter that agrees to buy the entire offering and resell it. Two weeks later, half the shares are unsold and the price has dropped. Who bears that loss?',
+        ['XYZ Corp., the issuer','the underwriter','the investors who bought first','SIPC'],1,
+        ['The issuer already received its money in a firm commitment.','Correct. In a firm commitment, the underwriter owns the unsold shares and absorbs the loss.','Earlier buyers bear their own market risk, not the underwriter’s inventory loss.','SIPC protects customers of failed firms, not underwriters.'],
+        'Firm commitment: underwriter buys it all and bears the risk. Best efforts: issuer bears unsold risk.'),
+      C('s03','l5','Monetary policy','medium','Inflation is running well above the Federal Reserve’s target. Which action is the Fed most likely to take?',
+        ['buy Treasuries in the open market to add reserves','raise its target for the fed funds rate','cut the discount rate','lower the rate it pays on reserves'],1,
+        ['Buying Treasuries adds money to the system, which is expansionary.','Correct. Raising rates tightens credit to cool inflation.','A lower discount rate eases credit.','Paying less on reserves pushes rates down, which is expansionary.'],
+        'Fight inflation: tighten (raise rates, sell securities). Fight recession: ease (cut rates, buy securities).'),
+      C('s04','l1','Investor protection','hard','A customer’s broker-dealer fails. The account held $420,000 of stock and $180,000 of cash, and both are missing. Assuming no other claims, how much does SIPC protect?',
+        ['$250,000','$430,000','$500,000','$600,000'],2,
+        ['$250,000 is the cash sublimit, not the total limit.','This figure does not match either SIPC limit.','Correct. The $180,000 cash fits under the $250,000 cash sublimit, but the total is capped at $500,000.','SIPC never covers more than $500,000 per customer per capacity.'],
+        'SIPC: $500,000 total per customer, of which up to $250,000 can be cash.'),
+      C('s05','l7','Corporate actions','easy','Maria owns 1,000 shares worth $80 each. The company does a 2-for-1 stock split. Afterward she most likely holds',
+        ['2,000 shares worth about $40 each','1,000 shares worth about $160 each','2,000 shares worth about $80 each','500 shares worth about $160 each'],0,
+        ['Correct. Shares double and the price halves; her $80,000 value is unchanged.','That describes a 1-for-2 reverse split, but without cutting the share count.','That would double her value, which a split does not do.','That is a 1-for-2 reverse split.'],
+        'Splits change share count and price, not total value.'),
+      C('s06','l7','Preferred stock','medium','A company missed two years of dividends on its $5 cumulative preferred stock. Before paying common holders a dividend this year, it must pay each preferred share',
+        ['$5','$10','$15','nothing, since the missed dividends expired'],2,
+        ['$5 covers only the current year.','$10 covers only the two missed years.','Correct. Two years in arrears plus this year’s $5 equals $15.','Cumulative dividends do not expire; that describes straight preferred.'],
+        'Cumulative preferred: all arrears plus the current dividend come before any common dividend.'),
+      C('s07','l8','Rights','medium','An investor receives rights to buy one new share at $20 for every 10 shares owned. The stock trades at $25. The investor does not want more stock. The usual best move is to',
+        ['let the rights expire','sell the rights','exercise all of them anyway','ask the issuer to buy them back'],1,
+        ['Letting in-the-money rights lapse throws away their value.','Correct. Rights trade separately, so the investor can sell them for their value.','Exercising buys stock the investor does not want.','Issuers do not redeem rights for cash.'],
+        'Rights: exercise, sell, or (worst choice) let expire. They are short-lived and usually below market.'),
+      C('s08','l9','Bond yields','medium','A 6% corporate bond with $1,000 par is quoted at 96. Its current yield is approximately',
+        ['5.76%','6.00%','6.25%','6.50%'],2,
+        ['This multiplies the coupon by the price instead of dividing.','6% is the nominal (coupon) yield, not current yield.','Correct. $60 annual interest ÷ $960 price = 6.25%.','This overstates the current yield.'],
+        'Current yield = annual interest ÷ market price. Discount bond: coupon < current yield < YTM.'),
+      C('s09','l9','Interest-rate risk','medium','An investor expects interest rates to fall sharply next year and wants the largest price gain from a bond. Which bond fits best?',
+        ['a 2-year Treasury note','a 30-year zero-coupon bond','a floating-rate corporate note','a 6-month Treasury bill'],1,
+        ['Short maturities have little price sensitivity.','Correct. Long maturity plus no coupon gives the most price sensitivity, so the biggest gain when rates fall.','Floating rates reset, so the price barely moves.','A 6-month bill has very little rate sensitivity.'],
+        'Most price-sensitive: long maturity, low or zero coupon.'),
+      C('s10','l10','Inflation protection','easy','A retiree worried that inflation will erode her fixed income asks about a Treasury product that adjusts for inflation. The rep should discuss',
+        ['STRIPS, which pay no coupon until maturity','TIPS, whose principal adjusts with the CPI','T-bills, which mature in a year or less','GNMA pass-throughs backed by mortgages'],1,
+        ['STRIPS are zero-coupon and have no inflation adjustment.','Correct. TIPS principal rises with the CPI, and interest is paid on the adjusted principal.','T-bills are short-term but do not adjust for inflation.','GNMAs carry prepayment risk and no inflation adjustment.'],
+        'TIPS = inflation protection. Watch the trap: the coupon rate is fixed; the principal adjusts.'),
+      C('s11','l11','Municipal taxation','medium','A New York City resident in a high tax bracket buys a general obligation bond issued by New York City. The interest is generally',
+        ['subject to federal tax but exempt from New York State and City tax','exempt from federal, New York State and New York City income tax','exempt from federal tax but taxed by New York State','taxable at every level because it is a GO bond'],1,
+        ['Municipal interest is generally federally tax-exempt, so this is reversed.','Correct. In-state munis are generally triple tax-exempt for residents of that state and city.','In-state bonds are generally exempt from the resident’s state tax.','GO or revenue backing does not change the tax treatment.'],
+        'Muni interest: federally exempt; in-state usually exempt from state and local tax too.'),
+      C('s12','l12','Option profit','medium','An investor buys 1 ABC Jan 50 call at 3 when ABC trades at 51. At expiration ABC is at 58. Ignoring commissions, the profit is',
+        ['$300','$500','$800','$5,800'],1,
+        ['$300 is the premium paid, not the profit.','Correct. Intrinsic value is 8 (58 − 50); minus the 3 premium = 5 × 100 = $500.','$800 ignores the premium paid.','This confuses the stock price with the profit.'],
+        'Long call profit = (stock − strike − premium) × 100. Breakeven = strike + premium.'),
+      C('s13','l13','Covered calls','hard','A customer owns 100 shares of DEF bought at $40 and sells 1 DEF 45 call for $2. DEF rises to $60 and the call is exercised. The customer’s total gain per share is',
+        ['$5','$7','$20','$22'],1,
+        ['$5 counts the stock gain to the strike but leaves out the premium.','Correct. Stock gain to the strike ($45 − $40 = $5) plus the $2 premium = $7.','$20 ignores that the shares were called away at $45.','$22 ignores the cap the call places on the upside.'],
+        'Covered call max gain = (strike − cost) + premium. Upside above the strike is given up.'),
+      C('s14','l14','Fund selection','medium','A customer wants a low-cost S&P 500 fund she can trade during the day, use limit orders on and sell short. Which product fits best?',
+        ['an open-end index mutual fund','an S&P 500 index ETF','a unit investment trust','a non-traded REIT'],1,
+        ['Mutual funds price once a day and cannot be shorted.','Correct. ETFs trade on an exchange all day, take limit orders and can be shorted.','UITs are not traded intraday like this.','A non-traded REIT is illiquid real estate, not an index fund.'],
+        'Intraday trading, limit orders, shorting, margin: ETF. Once-a-day NAV: open-end fund.'),
+      C('s15','l15','Breakpoints','medium','A customer plans to invest $100,000 in one fund family’s Class A shares over the next year, starting with $40,000. The fund has a breakpoint at $100,000. The rep should',
+        ['suggest a letter of intent','spread the money across two fund families','wait 14 months between purchases','recommend Class C shares to avoid any sales charge'],0,
+        ['Correct. An LOI lets her get the $100,000 breakpoint rate on each purchase over 13 months.','Splitting families can mean missing the breakpoint, which can be a violation.','Waiting forfeits the discount the LOI would give.','C shares carry ongoing 12b-1 fees and a CDSC; for a large, long-term purchase, A shares with a breakpoint are often cheaper.'],
+        'LOI: up to 13 months to complete the amount; can be backdated 90 days.'),
+      C('s16','l16','Annuity exchanges','hard','A 45-year-old wants to move a variable annuity bought 2 years ago into a new one with a slightly lower annual fee. The old contract has a 6% surrender charge. The biggest concern is that',
+        ['the surrender charge may outweigh the fee savings','the exchange will be taxed as ordinary income','variable annuities cannot be exchanged','the new contract will have no death benefit'],0,
+        ['Correct. Under Rule 2330, the rep must weigh surrender costs, new surrender periods and lost benefits against small fee savings.','A qualifying 1035 exchange is not taxed.','Annuities can be exchanged under Section 1035.','Most variable annuities include a standard death benefit.'],
+        'Annuity switches get extra scrutiny: surrender charges, a new surrender period and lost features.'),
+      C('s17','l17','Education savings','easy','A grandparent wants to save for a grandchild’s college, keep control of the money and get tax-free growth for qualified expenses. Which account fits best?',
+        ['an UTMA custodial account','a 529 savings plan','a Roth IRA in the child’s name','a taxable joint account'],1,
+        ['UTMA assets belong to the child, and earnings are taxable.','Correct. The 529 owner keeps control, and qualified withdrawals are tax-free.','A Roth IRA requires earned income by the account owner.','A taxable account gives no tax-free growth.'],
+        '529: owner control, tax-free qualified withdrawals, high contribution limits, no income limits.'),
+      C('s18','l18','Hedge funds','medium','A customer with $80,000 in total assets and a $45,000 salary wants to invest in a private hedge fund a friend recommended. The main problem is that',
+        ['hedge funds cannot use leverage','she is likely not an accredited investor','hedge funds must redeem shares daily','hedge funds are FDIC insured, so returns are low'],1,
+        ['Hedge funds often do use leverage.','Correct. Private funds generally require accredited investors ($200,000 income or $1 million net worth, excluding the home).','Hedge funds usually have lockups, not daily redemption.','Hedge funds are not insured.'],
+        'Accredited investor: $200,000 income ($300,000 joint) or $1 million net worth excluding the primary home.'),
+      C('s19','l19','Risk types','medium','A customer holds 70% of her portfolio in one tech stock. The company’s shares fall sharply after a product recall. This is which risk, and what reduces it?',
+        ['systematic risk; reduced by buying Treasuries','nonsystematic risk; reduced by diversifying','interest-rate risk; reduced by buying bonds','inflation risk; reduced by holding cash'],1,
+        ['Market-wide risk is systematic; a single company’s recall is not.','Correct. Company-specific risk is nonsystematic and is reduced by diversifying.','A product recall has nothing to do with interest rates.','Inflation is not the cause, and cash would not fix concentration.'],
+        'Nonsystematic (company) risk: diversify. Systematic (market) risk: hedge, because diversifying does not remove it.'),
+      C('s20','l19','Risk types','medium','A retiree holds only long-term, fixed-rate bonds. The two risks most likely to hurt her are',
+        ['interest-rate and inflation risk','prepayment risk and voting risk','currency risk and political risk','liquidity risk and dilution risk'],0,
+        ['Correct. Rising rates cut long bond prices, and inflation erodes fixed payments.','Prepayment mostly affects MBS; bonds carry no vote.','Domestic bonds do not carry currency or political risk.','Dilution is an equity concept.'],
+        'Long fixed-rate bonds: interest-rate and purchasing-power (inflation) risk.'),
+
+      C('s21','l20','Order types','medium','A customer owns XYZ at $52 and wants to sell if it drops to $48, accepting whatever price is available once that happens. Which order fits?',
+        ['sell limit at $48','sell stop at $48','buy stop at $48','sell stop-limit at $48, limit $48'],1,
+        ['A sell limit at $48 would fill right away, since the stock is above $48.','Correct. A sell stop below the market triggers at $48 and becomes a market order.','A buy stop would buy, not sell.','A stop-limit might not fill if the price drops past $48.'],
+        'Sell stop: below the market, protects a long position. Buy stop: above the market, protects a short.'),
+      C('s22','l20','Trade capacity','easy','A dealer sells a customer a bond from its own inventory, at a price that includes a markup. The confirmation must show the firm acted as',
+        ['agent','principal','broker','underwriter'],1,
+        ['An agent arranges trades for others and charges a commission.','Correct. Selling from inventory is principal capacity, and the markup is disclosed for many retail trades.','A broker is an agent.','No underwriting is involved in a sale from inventory.'],
+        'Agent (broker): commission. Principal (dealer): markup or markdown.'),
+      C('s23','l21','Dividend dates','hard','ABC declares a dividend with a record date of Thursday, May 14. Under T+1, the last day to buy the stock and still receive the dividend is',
+        ['Tuesday, May 12','Wednesday, May 13','Thursday, May 14','Friday, May 15'],1,
+        ['Buying Tuesday works, but it is not the last day.','Correct. The ex-date equals the record date (Thursday), so the last day to buy is Wednesday.','Thursday is the ex-date; a buyer that day does not get the dividend.','Friday is after both the ex-date and the record date.'],
+        'T+1: ex-date = record date. The last day to buy with the dividend is the business day before.'),
+      C('s24','l21','Total return','medium','A customer bought a stock at $50, received $2 in dividends and now sees the stock at $53. The total return is',
+        ['4%','5%','6%','10%'],3,
+        ['4% counts only the dividend yield.','This mixes up the inputs.','6% counts only the price gain.','Correct. ($3 price gain + $2 dividends) ÷ $50 = 10%.'],
+        'Total return = (price change + income) ÷ starting price.'),
+      C('s25','l22','Registrations','medium','Two sisters open a joint account. Each wants her half to go to her own children if she dies. The right registration is',
+        ['JTWROS','tenants in common','an UTMA account','a TOD individual account'],1,
+        ['JTWROS would pass a deceased sister’s half to the other sister.','Correct. With tenants in common, each owner’s share passes to her own estate.','UTMA is a custodial account for a minor.','An individual TOD account has only one owner.'],
+        'Want your share to go to your heirs? Tenants in common.'),
+      C('s26','l22','Third-party authority','medium','A customer gives her son verbal permission to trade her account while she travels. Before the son may place orders, the firm needs',
+        ['nothing more, since the customer agreed','written trading authorization','the son’s own margin agreement','approval from FINRA'],1,
+        ['Verbal permission is not enough for a third party to trade.','Correct. Third-party trading requires written authorization on file.','A margin agreement does not grant trading authority.','FINRA does not approve individual authorizations.'],
+        'Third-party trading needs written authority (limited or full power of attorney).'),
+      C('s27','l30','Margin math','medium','A customer buys $20,000 of stock in a new margin account under Regulation T. The minimum deposit required is',
+        ['$2,000','$5,000','$10,000','$20,000'],2,
+        ['$2,000 is the FINRA minimum equity, but Reg T requires more here.','25% is the maintenance level, not initial margin.','Correct. Reg T requires 50% of $20,000 = $10,000.','Paying in full describes a cash account.'],
+        'Reg T initial margin: 50%, subject to the $2,000 minimum equity rule.'),
+      C('s28','l31','Retirement taxation','medium','A 40-year-old withdraws $10,000 from a traditional IRA (all pre-tax money) to pay off credit cards. No exception applies. The tax result is',
+        ['no tax, since it is her own money','income tax plus a 10% additional tax','capital gains tax only','a 10% additional tax but no income tax'],1,
+        ['Pre-tax money is taxed when withdrawn.','Correct. Early withdrawals of pre-tax money are ordinary income plus a 10% additional tax before 59½.','IRA withdrawals are never treated as capital gains.','Both income tax and the additional 10% tax apply.'],
+        'Traditional IRA before 59½: ordinary income plus 10%, unless an exception applies.'),
+      C('s29','l31','Investment taxes','medium','An investor in the 24% bracket receives $1,000 of qualified dividends and $1,000 of corporate bond interest. Which is generally taxed at the lower rate?',
+        ['the bond interest','the qualified dividends','both are taxed the same','neither is taxable'],1,
+        ['Corporate bond interest is ordinary income.','Correct. Qualified dividends get long-term capital gains rates.','They are taxed differently.','Both are taxable.'],
+        'Qualified dividends: capital gains rates. Interest and nonqualified dividends: ordinary income.'),
+      C('s30','l23','Money laundering','hard','A customer wires in $400,000 from an overseas account, buys a bond, sells it two days later at a loss and asks for the proceeds to go to an unrelated third party abroad. This most strongly suggests',
+        ['a legitimate tax-loss sale','money-laundering layering','front running','a breakpoint sale'],1,
+        ['A quick in-and-out with a third-party payout has no tax logic.','Correct. Moving money through securities with no economic purpose is layering.','Front running involves trading ahead of customer orders.','Breakpoints apply to mutual fund sales charges.'],
+        'Laundering stages: placement, layering, integration. Trades with no economic purpose are layering red flags.'),
+      C('s31','l24','Social media','medium','A rep posts a fund’s past-return chart on her public social media profile page without firm review. The main problem is that',
+        ['static posts need principal approval first','social media posts must be filed with the SEC','reps may never mention funds online','past returns can never be shown'],0,
+        ['Correct. Static content is a retail communication that needs principal pre-approval.','The SEC does not take filings of rep posts.','Reps can discuss products online under firm supervision.','Past performance can be shown with proper context and disclosures.'],
+        'Static social content: pre-approve. Interactive posts: supervise like correspondence.'),
+      C('s32','l24','Best interest','medium','A 78-year-old customer who needs income and cannot tolerate losses asks about a speculative small-cap fund a friend owns. Under Reg BI the rep should',
+        ['recommend it, since she asked about it','weigh her needs before recommending','refuse to discuss the fund at all','sell it if she signs a waiver'],1,
+        ['Interest alone does not make a recommendation in her best interest.','Correct. A recommendation must fit her income need and low risk tolerance.','The rep can discuss it; the issue is what to recommend.','A waiver does not satisfy Reg BI.'],
+        'Reg BI: profile first. Risk, cost and alternatives must fit the customer.'),
+      C('s33','l25','Insider trading','medium','A rep overhears at a restaurant that a client company will badly miss earnings next week. He knows the source is a company insider and buys puts on its stock. This is',
+        ['legal, since he did not work on the deal','insider trading on MNPI','a hedge permitted for registered persons','front running'],1,
+        ['Trading on MNPI he knows came from an insider is illegal regardless of his role.','Correct. Earnings news not yet public is material nonpublic information.','No hedging exception covers trading on MNPI.','Front running involves pending customer orders.'],
+        'Know it is MNPI from an insider? Do not trade or tip. Penalties up to 3× the profit or loss avoided.'),
+      C('s34','l26','Financial exploitation','hard','An 82-year-old customer’s new caretaker calls asking for a $60,000 withdrawal to a new account in the caretaker’s name. The customer sounds confused on the phone. The firm may',
+        ['place a temporary hold and contact the trusted contact','process it, since the call came from the account’s phone number','close the account immediately','report the caretaker to the employer'],0,
+        ['Correct. Rule 2165 permits a temporary hold when exploitation is reasonably suspected, with notice to the trusted contact.','Red flags call for review, not automatic processing.','Closing the account does not protect the customer.','Contacting an employer is not the prescribed step.'],
+        'Senior exploitation: hold, investigate, contact the trusted contact, escalate per firm procedures.'),
+      C('s35','l28','Form U5','medium','A firm fires a rep after finding she forged customer signatures. The firm must file',
+        ['Form U4 within 10 days','Form U5 within 30 days','Form BD within 60 days','nothing, since she has left'],1,
+        ['U4 is for registration and updates, not termination.','Correct. A U5 is due within 30 days and must disclose the reason for termination.','Form BD is the firm’s own registration.','Termination must be reported.'],
+        'Termination: U5 within 30 days. The rep gets a copy; false statements can be challenged.'),
+      C('s36','l28','Gifts','easy','A rep wants to give a $400 bottle of wine to an institutional client’s trader at year-end to thank him for the business. Under Rule 3220, this is',
+        ['allowed, since it is a holiday gift','over the $300 annual gift limit','allowed if reported on Form U4','allowed because the client is institutional'],1,
+        ['A holiday label does not exempt a business-related gift.','Correct. Business-related gifts are capped at $300 per person per year.','Gifts are not U4 events.','The limit applies to gifts to institutional contacts too.'],
+        'Gift limit: $300 per person per year (since 2026). Personal life-event gifts and reasonable entertainment are outside it.'),
+      C('s37','l27','Qualification lapse','hard','A rep left the industry in March 2024 and wants to return in June 2026 without retaking the Series 7. Which is most accurate?',
+        ['this works only if she joined the MQP and kept up its CE','her qualifications never lapse, since she passed the exams','she must wait until 2029 to return','she needs to retake only the SIE, not the Series 7'],0,
+        ['Correct. Qualifications lapse after two years unless she elected the MQP, which extends it to five years with annual CE.','Qualifications do expire.','There is no required waiting period.','The SIE lasts four years; the Series 7 is what lapsed here.'],
+        'Lapse: two years (five with MQP). SIE results last four years.'),
+      C('s38','l29','Private offerings','medium','A startup raises $3 million from 50 accredited investors after advertising on social media and verifying each investor’s status. Which exemption fits?',
+        ['Rule 506(b)','Rule 506(c)','Rule 147 intrastate','Regulation A Tier 1'],1,
+        ['506(b) does not allow general solicitation.','Correct. 506(c) permits general solicitation if every buyer is a verified accredited investor.','Rule 147 requires an in-state offering.','Reg A is a separate mini-registration, not a Reg D private placement.'],
+        '506(b): no advertising, up to 35 nonaccredited. 506(c): advertising OK, all accredited and verified.'),
+      C('s39','l32','Dispute resolution','easy','A customer and her firm disagree over a $200,000 claim. Both agree to work with a neutral third party who helps them negotiate but cannot impose a decision. This is',
+        ['arbitration','mediation','an AWC','an NAC appeal'],1,
+        ['An arbitrator issues a binding award.','Correct. Mediation is voluntary and nonbinding unless the parties settle.','An AWC settles a disciplinary matter, not a customer dispute.','The NAC hears disciplinary appeals.'],
+        'Mediation: voluntary, nonbinding. Arbitration: binding award.'),
+      C('s40','l32','FINRA discipline','medium','FINRA finds a rep broke its rules. She wants to settle without a hearing and without admitting or denying the findings. She would sign',
+        ['Form U5','a Letter of Acceptance, Waiver and Consent','a Rule 8210 request','a predispute arbitration agreement with FINRA'],1,
+        ['Form U5 reports a termination.','Correct. An AWC settles the matter; she accepts sanctions and waives a hearing.','Rule 8210 is FINRA’s power to request information.','Predispute agreements govern customer disputes.'],
+        'AWC = settlement without admitting or denying. 8210 = information request.'),
+    ];
+    const practiceQuestions = [...questions,...lessonQuestions,...masteryQuestions,...chapterQuestions,...chapterPoolQuestions,...extraBank,...expansionQuestions,...gapQuestions,...examStyleQuestions];
     // Spread correct answers evenly across A–D. The source bank leaned heavily toward choice B, which let
     // test-wise guessing inflate scores. Each question is permuted deterministically by id, so a question
     // always looks the same; numeric-ladder questions keep their ascending order.
@@ -3455,7 +3781,7 @@
     };
     const lessonPoolIds=lesson=>{
       const mapped=(lessonQuestionMap[lesson.id]||[]).filter(id=>practiceQuestions.some(q=>q.id===id));
-      const tagged=[...expansionQuestions,...gapQuestions].filter(q=>q.lessonId===lesson.id).map(q=>q.id);
+      const tagged=[...expansionQuestions,...gapQuestions,...examStyleQuestions].filter(q=>q.lessonId===lesson.id).map(q=>q.id);
       return [...new Set([...mapped,...tagged])];
     };
     const lessonQuizIds=(lesson,count=8)=>shuffle(lessonPoolIds(lesson).filter(id=>!sealedIds().has(id))).slice(0,count);
@@ -3733,7 +4059,7 @@
           <article class="card"><span class="tag gold">4-week standard</span><h3>Balanced pass plan</h3><p>One lesson daily with interleaved review, checkpoints and a final mock week.</p><button class="primary-btn" style="margin-top:16px" data-action="set-plan" data-plan="standard">Use standard plan</button></article>
           <article class="card"><span class="tag">7-week mastery</span><h3>Deep retention</h3><p>Slower layering, spaced review and two remediation cycles before the full mock.</p><button class="soft-btn" style="margin-top:16px" data-action="set-plan" data-plan="mastery">Use mastery plan</button></article>
         </section>
-        <section class="section"><div class="section-title"><div><div class="eyebrow">Everything in one place</div><h2>Your complete study toolkit</h2><p>Beyond lessons and quizzes: a large practice bank, spaced-repetition cards, a searchable glossary, formulas and interactive calculators.</p></div></div><div class="grid grid-4"><article class="card"><span class="tag green">${practiceQuestions.length} questions</span><h3 style="margin-top:10px">Practice bank</h3><p>Weighted to the blueprint, with a full rationale for every answer choice.</p><button class="soft-btn" style="margin-top:14px" data-view="quiz">Build a set &rarr;</button></article><article class="card"><span class="tag gold">3 mocks</span><h3 style="margin-top:10px">Full exams</h3><p>Three non-overlapping 75-question scored forms plus endless random draws.</p><button class="soft-btn" style="margin-top:14px" data-view="exam">Open mocks &rarr;</button></article><article class="card"><span class="tag">${glossaryData.length} terms</span><h3 style="margin-top:10px">Cards &amp; glossary</h3><p>SM-2 spaced-repetition cards and a searchable term library.</p><button class="soft-btn" style="margin-top:14px" data-view="flashcards">Study cards &rarr;</button></article><article class="card"><span class="tag">Tools</span><h3 style="margin-top:10px">Formulas &amp; calculators</h3><p>Every SIE formula, mnemonics, a cram sheet and live calculators.</p><button class="soft-btn" style="margin-top:14px" data-view="formulas">Open reference &rarr;</button></article></div></section>
+        <section class="section"><div class="section-title"><div><div class="eyebrow">Everything in one place</div><h2>Your complete study toolkit</h2><p>Beyond lessons and quizzes: a large practice bank, spaced-repetition cards, a searchable glossary, formulas and interactive calculators.</p></div></div><div class="grid grid-4"><article class="card"><span class="tag green">${practiceQuestions.length} questions</span><h3 style="margin-top:10px">Practice bank</h3><p>Weighted to the blueprint, with a full rationale for every answer choice.</p><button class="soft-btn" style="margin-top:14px" data-view="quiz">Build a set &rarr;</button></article><article class="card"><span class="tag gold">${MOCK_FORMS} mocks</span><h3 style="margin-top:10px">Full exams</h3><p>${MOCK_FORMS} non-overlapping forms of 80 questions (75 scored, 5 unscored pretest) plus endless random draws.</p><button class="soft-btn" style="margin-top:14px" data-view="exam">Open mocks &rarr;</button></article><article class="card"><span class="tag">${glossaryData.length} terms</span><h3 style="margin-top:10px">Cards &amp; glossary</h3><p>SM-2 spaced-repetition cards and a searchable term library.</p><button class="soft-btn" style="margin-top:14px" data-view="flashcards">Study cards &rarr;</button></article><article class="card"><span class="tag">Tools</span><h3 style="margin-top:10px">Formulas &amp; calculators</h3><p>Every SIE formula, mnemonics, a cram sheet and live calculators.</p><button class="soft-btn" style="margin-top:14px" data-view="formulas">Open reference &rarr;</button></article></div></section>
         ${sourceNote()}`;
     }
     function renderDashboard(){
@@ -3834,12 +4160,12 @@
     function toggleStrike(session,q,i){session.struck=session.struck||{};const cur=new Set(session.struck[q.id]||[]);cur.has(i)?cur.delete(i):cur.add(i);session.struck[q.id]=[...cur];}
     function persistExamDraft(){
       if(!activeExam||activeExam.report)return;
-      state.examDraft={mockId:activeExam.mockId,ids:activeExam.questions.map(q=>q.id),orders:ordersOf(activeExam.questions),index:activeExam.index,answers:activeExam.answers,flags:activeExam.flags,struck:activeExam.struck||{},remaining:activeExam.remaining,started:activeExam.started,savedAt:Date.now(),bankVersion:BANK_VERSION};save();
+      state.examDraft={mockId:activeExam.mockId,ids:activeExam.questions.map(q=>q.id),pretest:activeExam.pretest||[],orders:ordersOf(activeExam.questions),index:activeExam.index,answers:activeExam.answers,flags:activeExam.flags,struck:activeExam.struck||{},remaining:activeExam.remaining,started:activeExam.started,savedAt:Date.now(),bankVersion:BANK_VERSION};save();
     }
     function restoreExamDraft(){
       const d=state.examDraft;if(!d||d.bankVersion!==BANK_VERSION)return null;
       const questions=presentSet(d.ids.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean),d.orders||{},d.answers||{});if(questions.length!==d.ids.length)return null;
-      return {mockId:d.mockId,questions,index:d.index||0,answers:d.answers||{},flags:d.flags||[],struck:keptStruck(d),remaining:d.remaining,started:d.started};
+      return {mockId:d.mockId,questions,pretest:d.pretest||[],index:d.index||0,answers:d.answers||{},flags:d.flags||[],struck:keptStruck(d),remaining:d.remaining,started:d.started};
     }
     function quizQuestionMarkup(session,isExam=false){
       const q=session.questions[session.index],chosen=session.answers[q.id],struck=struckFor(session,q),locked=!isExam&&chosen!==undefined;
@@ -3915,43 +4241,45 @@
     function lastScoreFor(mockId){const h=(state.examHistory||[]).filter(x=>x.mockId===mockId);return h.length?h[h.length-1]:null;}
     function startExam(mockId){
       const id=mockId||'random';
-      activeExam={mockId:id,questions:presentSet(buildMock(id)),index:0,answers:{},flags:[],struck:{},remaining:6300,started:Date.now()};
+      const built=buildMock(id);activeExam={mockId:id,questions:presentSet(built.questions),pretest:built.pretest,index:0,answers:{},flags:[],struck:{},remaining:6300,started:Date.now()};
       examReviewOpen=false;view='exam';history.replaceState(null,'','#exam');persistExamDraft();renderExam();setCountdown('exam');
     }
     function renderExam(){
       document.body.classList.toggle('exam-live',Boolean(activeExam&&!activeExam.report));
-      $('#topEyebrow').textContent='Full mock exam';$('#topTitle').textContent='75 scored-form questions · 105 minutes · four choices.';
+      $('#topEyebrow').textContent='Full mock exam';$('#topTitle').textContent='80 questions (75 scored) · 105 minutes · four choices.';
       if(!activeExam){
-        $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Exam simulator</div><h1>Practice the pressure, not just the content.</h1><p>Each mock is a 75-question scored-form simulation in the official 12/33/23/7 domain allocation, drawn from a pool of about ${practiceQuestions.length}. The live exam presents 80 items — 75 scored plus 5 unidentified, randomly distributed pretest questions.</p></div></div>
-          ${(()=>{const d=state.examDraft;if(!d||d.bankVersion!==BANK_VERSION)return '';const m=mockDefs.find(x=>x.id===d.mockId)||{};return `<article class="card resume-card" style="margin-bottom:16px"><span class="tag gold">Paused mock</span><h2 style="margin-top:10px">${esc(m.name||'Mock exam')} · question ${(d.index||0)+1} of 75</h2><p>${Object.keys(d.answers||{}).length} answered · ${(d.flags||[]).length} flagged · ${formatClock(d.remaining)} left on the clock. The timer was paused while you were away.</p><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary-btn" data-action="resume-exam">Resume mock →</button><button class="soft-btn" data-action="discard-exam">Discard attempt</button></div></article>`;})()}
-          <section class="grid grid-3" style="margin-bottom:16px"><article class="card"><span class="tag green">Format</span><h2 style="margin-top:12px">75 scored-form</h2><p>Four choices each. The live exam adds 5 unidentified pretest items. There is no penalty for guessing.</p></article><article class="card"><span class="tag gold">Pacing</span><h2 style="margin-top:12px">105 minutes</h2><p>Countdown, question palette, flags and free navigation.</p></article><article class="card"><span class="tag coral">Scoring</span><h2 style="margin-top:12px">70 to pass</h2><p>FINRA scales the score; this app shows a raw practice percent, not a prediction.</p></article></section>
+        $('#main').innerHTML=`<div class="page-head"><div><div class="eyebrow">Exam simulator</div><h1>Practice the pressure, not just the content.</h1><p>Each mock presents 80 questions, like the live exam: 75 scored in the official 12/33/23/7 domain split, plus 5 unscored pretest questions mixed in at random. You won’t know which are pretest items until the review. Questions come from a pool of about ${practiceQuestions.length}.</p></div></div>
+          ${(()=>{const d=state.examDraft;if(!d||d.bankVersion!==BANK_VERSION)return '';const m=mockDefs.find(x=>x.id===d.mockId)||{};return `<article class="card resume-card" style="margin-bottom:16px"><span class="tag gold">Paused mock</span><h2 style="margin-top:10px">${esc(m.name||'Mock exam')} · question ${(d.index||0)+1} of ${(d.ids||[]).length||80}</h2><p>${Object.keys(d.answers||{}).length} answered · ${(d.flags||[]).length} flagged · ${formatClock(d.remaining)} left on the clock. The timer was paused while you were away.</p><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary-btn" data-action="resume-exam">Resume mock →</button><button class="soft-btn" data-action="discard-exam">Discard attempt</button></div></article>`;})()}
+          <section class="grid grid-3" style="margin-bottom:16px"><article class="card"><span class="tag green">Format</span><h2 style="margin-top:12px">80 questions</h2><p>75 count toward your score; 5 are unscored pretest items you can’t identify, just like the real exam. Four choices each, no penalty for guessing.</p></article><article class="card"><span class="tag gold">Pacing</span><h2 style="margin-top:12px">105 minutes</h2><p>About 79 seconds per question. Countdown, question palette, flags and free navigation.</p></article><article class="card"><span class="tag coral">Scoring</span><h2 style="margin-top:12px">70 to pass</h2><p>FINRA scales the score; this app shows a raw practice percent, not a prediction.</p></article></section>
           <section class="section"><div class="section-title"><div><div class="eyebrow">Choose your mock</div><h2>${MOCK_FORMS} fixed forms plus an endless random draw</h2></div></div><div class="grid grid-4">${mockDefs.map(m=>{const ls=lastScoreFor(m.id),seenN=m.idx!=null?FORM_IDS[m.idx].filter(id=>seenIds().has(id)).length:0;return `<article class="card mock-card"><span class="tag ${m.id==='random'?'gold':isSealedActive(m)?'coral':'green'}">${m.id==='random'?'Unlimited':isSealedActive(m)?'Sealed · clean read':m.sealed?'Sealed form · opened':'Fixed form'}</span><h3 style="margin-top:10px">${esc(m.name)}</h3><p>${esc(m.sealed&&!isSealedActive(m)?`Was sealed form ${FORM_LETTERS[m.idx]}. You've taken it, so its questions have joined regular practice.`:m.blurb)}</p><div class="mock-score">${ls?`Last: <strong style="color:${ls.percent>=70?'var(--green)':'var(--coral)'}">${ls.percent}%</strong> · ${new Date(ls.date).toLocaleDateString()}`:'Not attempted yet'}</div>${m.idx!=null?`<div class="mock-seen">${seenN?`${seenN} of 75 already seen in practice`:'All 75 are new to you'}</div>`:''}<button class="primary-btn" style="margin-top:14px" data-action="confirm-mock" data-mock="${m.id}">Start ${esc(m.name)} →</button></article>`}).join('')}</div></section>
           <section class="card section"><h2>Before you start</h2><ul>${SEALED_FORMS?`<li>${mockDefs.filter(m=>m.sealed).map(m=>esc(m.name)).join(' and ')} are sealed: none of their questions show up in practice until you take them. Save at least one for your final week.</li>`:''}<li>Set aside a quiet 105-minute block. If you must stop, your attempt is saved and can be resumed here.</li><li>Cross out choices you have eliminated with ✕, flag anything uncertain, and use the question map to return before submitting.</li><li>Flag uncertainty, choose your best answer and keep moving.</li><li>Submit manually or let time expire; unanswered items score as incorrect.</li><li>After scoring, open the question-by-question review to study every miss.</li></ul></section>${sourceNote()}`;return;
       }
       if(activeExam.report)return renderExamReport(activeExam.report);
       const s=activeExam,q=s.questions[s.index],answered=Object.keys(s.answers).length;
-      $('#main').innerHTML=`<div class="exam-layout"><div><div class="quiz-top"><div class="quiz-progress"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>${esc((mockDefs.find(m=>m.id===s.mockId)||{}).name||'Mock')} · question ${s.index+1} of 75</span><span>${answered} answered · ${s.flags.length} flagged</span></div><div class="bar"><span style="width:${percent(answered,75)}%"></span></div></div><div class="timer" id="timer">${formatClock(s.remaining)}</div></div>${quizQuestionMarkup(s,true)}<div class="quiz-actions"><button class="soft-btn" data-action="prev-exam" ${s.index===0?'disabled':''}>← Previous</button><div><button class="soft-btn" data-action="submit-exam">Submit exam</button> <button class="primary-btn" data-action="next-exam">${s.index===74?'Review palette':'Next'} →</button></div></div></div>
+      $('#main').innerHTML=`<div class="exam-layout"><div><div class="quiz-top"><div class="quiz-progress"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>${esc((mockDefs.find(m=>m.id===s.mockId)||{}).name||'Mock')} · question ${s.index+1} of ${s.questions.length}</span><span>${answered} answered · ${s.flags.length} flagged</span></div><div class="bar"><span style="width:${percent(answered,s.questions.length)}%"></span></div></div><div class="timer" id="timer">${formatClock(s.remaining)}</div></div>${quizQuestionMarkup(s,true)}<div class="quiz-actions"><button class="soft-btn" data-action="prev-exam" ${s.index===0?'disabled':''}>← Previous</button><div><button class="soft-btn" data-action="submit-exam">Submit exam</button> <button class="primary-btn" data-action="next-exam">${s.index===s.questions.length-1?'Review palette':'Next'} →</button></div></div></div>
         <aside class="card exam-palette"><span class="tag">Question map</span><div class="palette">${s.questions.map((item,i)=>`<button class="${s.answers[item.id]!==undefined?'answered':''} ${s.flags.includes(item.id)?'flagged':''} ${i===s.index?'current':''}" data-action="exam-jump" data-index="${i}" aria-label="Question ${i+1}${s.flags.includes(item.id)?', flagged':''}">${i+1}</button>`).join('')}</div><div class="palette-jumps"><button class="soft-btn" data-action="exam-next-unanswered">Next unanswered</button><button class="soft-btn" data-action="exam-next-flagged">Next flagged</button><button class="soft-btn" data-action="pause-exam">Pause &amp; save</button></div><div style="display:grid;gap:7px;margin-top:14px;font-size:11px;color:var(--muted)"><span>Green = answered · Gold edge = flagged</span><span>Keys: 1–4 answer · ← → move · F flag</span></div></aside></div>`;
     }
     function finishExam(timedOut=false){
-      clearTimer();state.examDraft=null;const s=activeExam,seenBefore=new Set(seenIds().keys()),res=recordResults(s,'exam');
+      clearTimer();state.examDraft=null;const s=activeExam,seenBefore=new Set(seenIds().keys()),pre=new Set(s.pretest||[]),scoredS={...s,questions:s.questions.filter(q=>!pre.has(q.id))},nScored=scoredS.questions.length,res=recordResults(scoredS,'exam');
+      // Pretest answers don't count toward the score, but a miss still goes to the review queue.
+      s.questions.filter(q=>pre.has(q.id)&&s.answers[q.id]!==undefined).forEach(q=>s.answers[q.id]===q.correct?markReviewCorrect(q.id):markMissed(q.id));
       const byDomain={};Object.keys(DOMAINS).forEach(id=>{const rs=res.results.filter(x=>x.domain===id);byDomain[id]={correct:rs.filter(x=>x.correct).length,total:rs.length,percent:percent(rs.filter(x=>x.correct).length,rs.length)}});
       const mockId=s.mockId||'random',freshRs=res.results.filter(r=>!seenBefore.has(r.id)),fresh={total:freshRs.length,correct:freshRs.filter(r=>r.correct).length};fresh.percent=percent(fresh.correct,fresh.total);
-      const report={date:new Date().toISOString(),mockId,label:(mockDefs.find(m=>m.id===mockId)||{}).name||'Mock',correct:res.correct,percent:res.percent,byDomain,fresh,timedOut,unanswered:75-Object.keys(s.answers).length,results:res.results,order:s.questions.map(q=>q.id),orders:ordersOf(s.questions),answers:{...s.answers}};
-      state.lastExam=report;state.examHistory=[...(state.examHistory||[]),{mockId,label:report.label,percent:report.percent,correct:report.correct,date:report.date,freshPercent:fresh.total>=40?fresh.percent:undefined,repeats:75-fresh.total}].slice(-20);
+      const report={date:new Date().toISOString(),mockId,label:(mockDefs.find(m=>m.id===mockId)||{}).name||'Mock',correct:res.correct,percent:res.percent,byDomain,fresh,timedOut,unanswered:scoredS.questions.filter(q=>s.answers[q.id]===undefined).length,scoredTotal:nScored,pretest:[...pre],results:res.results,order:s.questions.map(q=>q.id),orders:ordersOf(s.questions),answers:{...s.answers}};
+      state.lastExam=report;state.examHistory=[...(state.examHistory||[]),{mockId,label:report.label,percent:report.percent,correct:report.correct,date:report.date,freshPercent:fresh.total>=40?fresh.percent:undefined,repeats:nScored-fresh.total}].slice(-20);
       creditTime();save();activeExam={report};examReviewOpen=false;renderExamReport(report);
     }
     function examReviewHTML(report){
       if(!report.order)return '';
-      return report.order.map((qid,i)=>{const base=practiceQuestions.find(x=>x.id===qid);if(!base)return '';const q=presentQ(base,(report.orders||{})[qid]);const chosen=report.answers[qid];const correct=chosen===q.correct;return `<article class="review-q ${chosen===undefined?'wrong':correct?'correct':'wrong'}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="tag" style="color:${DOMAINS[q.domain].color}">${esc(DOMAINS[q.domain].short)}</span><span class="tag ${correct?'green':'coral'}">${chosen===undefined?'Unanswered':correct?'Correct':'Missed'}</span></div><p style="margin:8px 0"><strong>${i+1}. ${esc(q.stem)}</strong></p>${q.choices.map((c,ci)=>`<div class="rq-choice ${ci===q.correct?'correct':ci===chosen&&!correct?'chosen-wrong':''}">${letters[ci]}. ${esc(c)}${ci===q.correct?' ✓':ci===chosen&&!correct?' ✗ your answer':''}</div>`).join('')}<p style="margin-top:9px;color:var(--muted);font-size:13px"><strong>Why:</strong> ${esc(q.reasons[q.correct])} <em>${esc(q.takeaway)}</em></p>${qxExplainHTML(q,chosen,'rev-'+q.id)}</article>`}).join('');
+      return report.order.map((qid,i)=>{const base=practiceQuestions.find(x=>x.id===qid);if(!base)return '';const q=presentQ(base,(report.orders||{})[qid]);const chosen=report.answers[qid];const correct=chosen===q.correct;return `<article class="review-q ${chosen===undefined?'wrong':correct?'correct':'wrong'}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="tag" style="color:${DOMAINS[q.domain].color}">${esc(DOMAINS[q.domain].short)}</span><span>${(report.pretest||[]).includes(qid)?'<span class="tag gold">Unscored pretest</span> ':''}<span class="tag ${correct?'green':'coral'}">${chosen===undefined?'Unanswered':correct?'Correct':'Missed'}</span></span></div><p style="margin:8px 0"><strong>${i+1}. ${esc(q.stem)}</strong></p>${q.choices.map((c,ci)=>`<div class="rq-choice ${ci===q.correct?'correct':ci===chosen&&!correct?'chosen-wrong':''}">${letters[ci]}. ${esc(c)}${ci===q.correct?' ✓':ci===chosen&&!correct?' ✗ your answer':''}</div>`).join('')}<p style="margin-top:9px;color:var(--muted);font-size:13px"><strong>Why:</strong> ${esc(q.reasons[q.correct])} <em>${esc(q.takeaway)}</em></p>${qxExplainHTML(q,chosen,'rev-'+q.id)}</article>`}).join('');
     }
     function renderExamReport(report){
       $('#topEyebrow').textContent='Mock exam report';$('#topTitle').textContent='Evidence first. Remediation next.';
       const weakest=Object.entries(report.byDomain).sort((a,b)=>a[1].percent-b[1].percent)[0][0];
-      $('#main').innerHTML=`<div class="quiz-shell"><article class="card exam-score"><span class="tag ${report.percent>=70?'green':'coral'}">${report.timedOut?'Time expired · ':''}${esc(report.label||'Mock')} · raw practice result</span><strong>${report.percent}%</strong><h2>${report.percent>=80?'Strong readiness trend':report.percent>=70?'Pass-range practice result':'Remediation recommended'}</h2><p>${report.correct} of 75 correct · ${report.unanswered} unanswered. FINRA uses a scaled score; this raw result is directional and is not a pass guarantee.</p>${report.fresh?`<p class="fresh-line"><b>${report.fresh.total} of 75</b> were new to you${report.fresh.total?` · score on those: <b>${report.fresh.percent}%</b>`:''}. ${report.fresh.total<75?`${75-report.fresh.total} were repeats from earlier practice, which tends to push a mock score up.`:'This is a clean read.'}</p>`:''}</article>
+      $('#main').innerHTML=`<div class="quiz-shell"><article class="card exam-score"><span class="tag ${report.percent>=70?'green':'coral'}">${report.timedOut?'Time expired · ':''}${esc(report.label||'Mock')} · raw practice result</span><strong>${report.percent}%</strong><h2>${report.percent>=80?'Strong readiness trend':report.percent>=70?'Pass-range practice result':'Remediation recommended'}</h2><p>${report.correct} of ${report.scoredTotal||75} scored questions correct · ${report.unanswered} unanswered.${(report.pretest||[]).length?` The ${report.pretest.length} unscored pretest questions are marked in the review and don’t affect this score.`:''} FINRA uses a scaled score; this raw result is directional and is not a pass guarantee.</p>${report.fresh?`<p class="fresh-line"><b>${report.fresh.total} of ${report.scoredTotal||75}</b> scored questions were new to you${report.fresh.total?` · score on those: <b>${report.fresh.percent}%</b>`:''}. ${report.fresh.total<(report.scoredTotal||75)?`${(report.scoredTotal||75)-report.fresh.total} were repeats from earlier practice, which tends to push a mock score up.`:'This is a clean read.'}</p>`:''}</article>
         <section class="card section"><div class="section-title"><div><h2>Domain performance</h2><p>Official question counts are preserved.</p></div></div>${Object.entries(report.byDomain).map(([id,x])=>`<div class="domain-result"><span>${esc(DOMAINS[id].short)} <small>(${x.correct}/${x.total})</small></span><div class="bar"><span style="width:${x.percent}%;background:${DOMAINS[id].color}"></span></div><strong>${x.percent}%</strong></div>`).join('')}</section>
         <section class="card recommendation section"><span class="tag green">Recommended remediation</span><h2 style="margin-top:11px">Rebuild ${esc(DOMAINS[weakest].short)} first</h2><p>Review missed rationales below, complete any unfinished lessons in this domain, then score at least 80% on a fresh checkpoint before another full mock.</p><div style="margin-top:16px"><button class="primary-btn" data-action="start-review">Review missed questions →</button> <button class="soft-btn" data-action="start-domain-quiz" data-domain="${weakest}">Domain checkpoint</button></div></section>
-        <section class="section"><div class="section-title"><div><div class="eyebrow">Question-by-question</div><h2>Full review with rationale</h2></div><button class="soft-btn" data-action="toggle-exam-review">${examReviewOpen?'Hide review':'Show all 75 with answers'}</button></div>${examReviewOpen?examReviewHTML(report):'<p class="notice">Open the review to see every question, your answer, the correct choice and the reasoning.</p>'}</section>
+        <section class="section"><div class="section-title"><div><div class="eyebrow">Question-by-question</div><h2>Full review with rationale</h2></div><button class="soft-btn" data-action="toggle-exam-review">${examReviewOpen?'Hide review':`Show all ${(report.order||[]).length||75} with answers`}</button></div>${examReviewOpen?examReviewHTML(report):'<p class="notice">Open the review to see every question, your answer, the correct choice and the reasoning.</p>'}</section>
         <div style="display:flex;justify-content:center;gap:9px;margin-top:18px;flex-wrap:wrap"><button class="soft-btn" data-action="retake-exam" data-mock="${esc(report.mockId||'random')}">Retake this mock</button><button class="soft-btn" data-view="analytics">Open analytics</button><button class="soft-btn" data-action="exit-exam-report">Back to setup</button></div></div>`;
     }
 
@@ -3970,13 +4298,13 @@
           const ls=day===cfg.days?allLessons.slice(day-1):allLessons.slice(day-1,day);ls.forEach(l=>tasks.push({id:`${plan}-${day}-${l.id}`,day,title:l.title,type:'Core lesson',minutes:lessonMinutes(l),lesson:l.id}));
           if(day%3===0)tasks.push({id:`${plan}-${day}-review`,day,title:'Spaced review queue',type:'Review',minutes:15,view:'review'});
           if([7,14,21,25].includes(day))tasks.push({id:`${plan}-${day}-check`,day,title:'Domain checkpoint',type:'Checkpoint',minutes:15,view:'quiz'});
-          if(day===27)tasks.push({id:`${plan}-${day}-mock`,day,title:'Full 75-question mock',type:'Mock exam',minutes:105,view:'exam'});
+          if(day===27)tasks.push({id:`${plan}-${day}-mock`,day,title:'Full 80-question mock',type:'Mock exam',minutes:105,view:'exam'});
           if(day===28)tasks.push({id:`${plan}-${day}-remediate`,day,title:'Mock remediation and final recall',type:'Review',minutes:35,view:'review'});
         } else {
           const lessonIndex=(day-1)-Math.floor((day-1)/3),l=allLessons[lessonIndex];if(day%3!==0&&l)tasks.push({id:`${plan}-${day}-${l.id}`,day,title:l.title,type:'Core lesson',minutes:lessonMinutes(l),lesson:l.id});
           if(day%3===0)tasks.push({id:`${plan}-${day}-review`,day,title:'Spaced recall + hard cards',type:'Reinforcement',minutes:25,view:'review'});
           if(day%7===0)tasks.push({id:`${plan}-${day}-check`,day,title:'Interleaved weekly checkpoint',type:'Checkpoint',minutes:22,view:'quiz'});
-          if(day===42)tasks.push({id:`${plan}-${day}-mock`,day,title:'Full 75-question mock',type:'Mock exam',minutes:105,view:'exam'});
+          if(day===42)tasks.push({id:`${plan}-${day}-mock`,day,title:'Full 80-question mock',type:'Mock exam',minutes:105,view:'exam'});
           if(day>42&&day%2===1)tasks.push({id:`${plan}-${day}-repair`,day,title:'Weak-domain remediation',type:'Targeted review',minutes:30,view:'review'});
         }
       }return tasks;
@@ -4026,7 +4354,7 @@
     const FORM_LETTERS='ABCDE';
     // The last SEALED_FORMS fixed forms are held out of all practice until taken, so they give a clean read.
     const SEALED_FORMS=Math.min(2,Math.max(0,MOCK_FORMS-1));
-    const isGapId=id=>/^w\d/.test(id);
+    const isGapId=id=>/^[wes]\d/.test(id);
     const FORM_IDS=(()=>{
       const forms=Array.from({length:MOCK_FORMS},()=>[]),sealedStart=MOCK_FORMS-SEALED_FORMS;
       const shown=new Set(RULE_UPDATE_IDS);allLessons.forEach(l=>{const first=(lessonQuestionMap[l.id]||[])[0];if(first)shown.add(first);});
@@ -4058,12 +4386,35 @@
     }
     function isOpenQuestion(q){return !sealedIds().has(q.id);}
     function practicePool(){const sealed=sealedIds();return sealed.size?practiceQuestions.filter(q=>!sealed.has(q.id)):practiceQuestions;}
+    // The live SIE mixes 5 unscored pretest items into the 80 it presents. Each mock does the same: pretest slots come from
+    // questions outside every fixed form (exam-style 'e'/'s' items first), so no form question is ever spent as a pretest item.
+    const PRETEST_NEED={d1:1,d2:2,d3:1,d4:1};
+    function pickPretest(rng,exclude,preferUnseen){
+      const seen=preferUnseen?seenIds():null,sealed=sealedIds(),out=[];
+      const rank=q=>(/^[es]\d/.test(q.id)?0:1)+(seen&&seen.has(q.id)?2:0);
+      Object.keys(PRETEST_NEED).forEach(d=>{
+        const ds=seededShuffle(practiceQuestions.filter(q=>q.domain===d&&isGapId(q.id)&&!exclude.has(q.id)&&!sealed.has(q.id)),rng);
+        ds.sort((a,b)=>rank(a)-rank(b));out.push(...ds.slice(0,PRETEST_NEED[d]));
+      });
+      return out;
+    }
+    // Fixed forms get fixed pretest items, with no item shared between forms.
+    let _formPre=null;
+    function formPretest(idx){
+      if(!_formPre){_formPre=[];const used=new Set();for(let i=0;i<MOCK_FORMS;i++){const pre=pickPretest(mulberry32(0xBE7A+i),used,false);pre.forEach(q=>used.add(q.id));_formPre.push(pre);}}
+      return _formPre[idx];
+    }
     function buildMock(mockId){
       const def=mockDefs.find(m=>m.id===mockId)||mockDefs[mockDefs.length-1];
-      if(def.idx!=null){const byId=new Map(practiceQuestions.map(q=>[q.id,q]));return seededShuffle(FORM_IDS[def.idx].map(id=>byId.get(id)).filter(Boolean),mulberry32(0xA11CE+def.idx));}
+      if(def.idx!=null){
+        const byId=new Map(practiceQuestions.map(q=>[q.id,q])),scored=FORM_IDS[def.idx].map(id=>byId.get(id)).filter(Boolean);
+        const pre=formPretest(def.idx);
+        return {questions:seededShuffle([...scored,...pre],mulberry32(0xA11CE+def.idx)),pretest:pre.map(q=>q.id)};
+      }
       const seen=seenIds(),pool=practicePool();let picked=[];
       Object.keys(MOCK_NEED).forEach(d=>{const ds=pool.filter(q=>q.domain===d);picked=picked.concat([...shuffle(ds.filter(q=>!seen.has(q.id))),...shuffle(ds.filter(q=>seen.has(q.id)))].slice(0,MOCK_NEED[d]));});
-      return shuffle(picked);
+      const pre=pickPretest(mulberry32((Math.random()*2**32)>>>0),new Set(picked.map(q=>q.id)),true);
+      return {questions:shuffle([...picked,...pre]),pretest:pre.map(q=>q.id)};
     }
 
     // ---- Formulas & cram data ----
@@ -5495,10 +5846,10 @@
         const id=activeExam.questions[activeExam.index].id;activeExam.flags=activeExam.flags.includes(id)?activeExam.flags.filter(x=>x!==id):[...activeExam.flags,id];renderExam();
       }
       else if(a==='prev-exam'){activeExam.index=Math.max(0,activeExam.index-1);renderExam();window.scrollTo(0,0);}
-      else if(a==='next-exam'){activeExam.index=Math.min(74,activeExam.index+1);renderExam();window.scrollTo(0,0);}
+      else if(a==='next-exam'){activeExam.index=Math.min(activeExam.questions.length-1,activeExam.index+1);renderExam();window.scrollTo(0,0);}
       else if(a==='exam-jump'){activeExam.index=Number(btn.dataset.index);renderExam();window.scrollTo(0,0);}
       else if(a==='submit-exam'){
-        const unanswered=75-Object.keys(activeExam.answers).length;showDialog(`<h2>Submit this mock?</h2><p>${unanswered?`${unanswered} question${unanswered===1?' is':'s are'} unanswered and will score as incorrect.`:'All 75 questions are answered.'}</p><div class="dialog-actions"><button class="soft-btn" data-action="close-dialog">Keep working</button><button class="danger-btn" data-action="submit-exam-now">Submit exam</button></div>`);
+        const unanswered=activeExam.questions.length-Object.keys(activeExam.answers).length;showDialog(`<h2>Submit this mock?</h2><p>${unanswered?`${unanswered} question${unanswered===1?' is':'s are'} unanswered and will score as incorrect.`:`All ${activeExam.questions.length} questions are answered.`}</p><div class="dialog-actions"><button class="soft-btn" data-action="close-dialog">Keep working</button><button class="danger-btn" data-action="submit-exam-now">Submit exam</button></div>`);
       }
       else if(a==='submit-exam-now'){closeDialog();finishExam();}
       else if(a==='retake-exam'){pendingMock=btn.dataset.mock||'random';showDialog(`<h2>Retake ${esc((mockDefs.find(m=>m.id===pendingMock)||{}).name||'the mock')}?</h2><p>Your previous report remains in analytics until this new attempt is submitted.</p><div class="dialog-actions"><button class="soft-btn" data-action="close-dialog">Cancel</button><button class="primary-btn" data-action="start-exam-now">Start retake</button></div>`);}
