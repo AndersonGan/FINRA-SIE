@@ -22,6 +22,11 @@
       --gold-2: #f7e8c7;
       --coral: #bd5546;
       --coral-2: #f8dfd9;
+      /* Answer feedback uses its own true green and red, distinct from the teal brand color. */
+      --right: #15803d;
+      --right-2: #dcfce7;
+      --wrong: #dc2626;
+      --wrong-2: #fee2e2;
       --blue: #4169a5;
       --blue-2: #e0e9f7;
       --shadow: 0 24px 60px rgba(13, 42, 38, .11);
@@ -46,6 +51,10 @@
       --gold-2: #3d301b;
       --coral: #f08a7e;
       --coral-2: #452923;
+      --right: #4ade80;
+      --right-2: #11381f;
+      --wrong: #f87171;
+      --wrong-2: #4a1d1d;
       --blue: #80a9e3;
       --blue-2: #21334c;
       --shadow: 0 14px 40px rgba(0, 0, 0, .22);
@@ -280,8 +289,16 @@
     .option-btn:hover { border-color:var(--green); }
     .option-btn:disabled { cursor:default; }
     .option-btn.selected { border-color:var(--blue); background:var(--blue-2); }
-    .option-btn.correct { border-color:var(--green); background:var(--green-2); }
-    .option-btn.incorrect { border-color:var(--coral); background:var(--coral-2); }
+    .option-btn.correct { border-color:var(--right); background:var(--right-2); box-shadow:0 0 0 1px var(--right); opacity:1; }
+    .option-btn.incorrect { border-color:var(--wrong); background:var(--wrong-2); box-shadow:0 0 0 1px var(--wrong); opacity:1; }
+    .option-btn.wrong { border-color:color-mix(in srgb,var(--wrong) 45%,var(--line)); background:color-mix(in srgb,var(--wrong-2) 55%,var(--paper)); opacity:1; }
+    .option-btn.wrong > span:last-of-type { color:var(--muted); }
+    .option-btn.correct .option-letter { background:var(--right); border-color:var(--right); color:#fff; }
+    .option-btn.incorrect .option-letter, .option-btn.wrong .option-letter { background:var(--wrong); border-color:var(--wrong); color:#fff; }
+    .option-btn.correct::after, .option-btn.incorrect::after, .option-btn.wrong::after { margin-left:auto; padding-left:10px; align-self:center; font-size:12px; font-weight:800; white-space:nowrap; }
+    .option-btn.correct::after { content:'✓ Correct'; color:var(--right); }
+    .option-btn.incorrect::after { content:'✗ Your answer'; color:var(--wrong); }
+    .option-btn.wrong::after { content:'✗'; color:var(--wrong); }
     .option-letter { flex:0 0 24px; height:24px; display:grid; place-items:center; border-radius:7px; border:1px solid var(--line); font-size:11px; font-weight:850; }
     .answer-reasons { display:grid; gap:8px; margin-top:14px; }
     .reason { padding:11px 13px; border-radius:10px; background:var(--paper); border-left:3px solid var(--line); color:var(--muted); font-size:13px; }
@@ -586,8 +603,8 @@
     .as-quiz-opt { display:flex; gap:9px; align-items:flex-start; text-align:left; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); cursor:pointer; font:inherit; font-size:12.5px; }
     .as-quiz-opt:hover:not(:disabled) { border-color:var(--green); }
     .as-quiz-opt:disabled { cursor:default; }
-    .as-quiz-opt.correct { border-color:var(--green); background:var(--green-2); }
-    .as-quiz-opt.wrong { border-color:var(--coral); background:var(--coral-2); }
+    .as-quiz-opt.correct { border-color:var(--right); background:var(--right-2); }
+    .as-quiz-opt.wrong { border-color:var(--wrong); background:var(--wrong-2); }
     .as-quiz-letter { font-weight:800; color:var(--muted); }
     .as-quiz-fb { margin-top:9px; padding:9px 11px; border-radius:10px; background:var(--coral-2); font-size:12.5px; line-height:1.55; }
     .as-quiz-fb.right { background:var(--green-2); }
@@ -634,14 +651,16 @@
     .qz { margin-top:14px; padding:14px 15px 15px; border:1px solid var(--line); border-radius:13px; background:var(--surface); }
     .qz h4 { margin:12px 0 7px; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
     .qz-result { font-size:15px; font-weight:800; padding:9px 12px; border-radius:10px; }
-    .qz-result.ok { background:var(--green-2); color:var(--green); }
-    .qz-result.no { background:var(--coral-2); color:var(--coral); }
+    .qz-result.ok { background:var(--right-2); color:var(--right); }
+    .qz-result.no { background:var(--wrong-2); color:var(--wrong); }
     .qz-opt { padding:10px 12px; border:1px solid var(--line); border-left-width:4px; border-radius:10px; margin-bottom:7px; background:var(--paper); }
-    .qz-opt.ok { border-left-color:var(--green); background:var(--green-2); }
-    .qz-opt.no.mine { border-left-color:var(--coral); background:var(--coral-2); }
+    .qz-opt.ok { border-color:var(--right); border-left-color:var(--right); background:var(--right-2); }
+    .qz-opt.no { border-left-color:var(--wrong); background:color-mix(in srgb,var(--wrong-2) 55%,var(--paper)); }
+    .qz-opt.no.mine { border-color:var(--wrong); background:var(--wrong-2); }
+    .qz-opt.no .qz-letter { background:var(--wrong); color:#fff; }
     .qz-opt-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
     .qz-letter { flex:none; display:inline-grid; place-items:center; width:22px; height:22px; border-radius:6px; background:var(--surface-2); font-size:12px; font-weight:800; }
-    .qz-opt.ok .qz-letter { background:var(--green); color:#fff; }
+    .qz-opt.ok .qz-letter { background:var(--right); color:#fff; }
     .qz-opt-head strong { flex:1 1 200px; font-size:14px; line-height:1.45; }
     .qz-tag { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
     .qz-mean, .qz-why { margin:6px 0 0 30px; font-size:13px; line-height:1.55; }
@@ -753,8 +772,8 @@
     .review-q.correct { border-left:4px solid var(--green); }
     .review-q.wrong { border-left:4px solid var(--coral); }
     .review-q .rq-choice { padding:7px 11px; border-radius:9px; margin:4px 0; font-size:13px; background:var(--paper); border:1px solid var(--line); }
-    .review-q .rq-choice.correct { background:var(--green-2); border-color:var(--green); }
-    .review-q .rq-choice.chosen-wrong { background:var(--coral-2); border-color:var(--coral); }
+    .review-q .rq-choice.correct { background:var(--right-2); border-color:var(--right); }
+    .review-q .rq-choice.chosen-wrong { background:var(--wrong-2); border-color:var(--wrong); }
     .mastery-lab { overflow:hidden; padding:0; border-color:color-mix(in srgb,var(--blue) 28%,var(--line)); }
     .mastery-head { padding:24px; background:linear-gradient(125deg,var(--blue-2),var(--surface)); border-bottom:1px solid var(--line); }
     .mastery-head h2 { margin:5px 0 7px; font-size:25px; }
@@ -3824,7 +3843,7 @@
     }
     function quizQuestionMarkup(session,isExam=false){
       const q=session.questions[session.index],chosen=session.answers[q.id],struck=struckFor(session,q),locked=!isExam&&chosen!==undefined;
-      return `<article class="card question-card" aria-labelledby="questionStem"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><span class="tag" style="color:${DOMAINS[q.domain].color}">${esc(DOMAINS[q.domain].short)}</span> <span class="tag">${esc(q.difficulty)}</span></div>${isExam?`<button class="soft-btn" data-action="flag-question">${session.flags.includes(q.id)?'★ Flagged':'☆ Flag'}</button>`:''}</div><h2 id="questionStem">${esc(q.stem)}</h2><div class="check-options" role="group" aria-label="Answer choices">${q.choices.map((c,i)=>`<div class="option-row ${struck.includes(i)&&!locked?'struck':''}"><button class="option-btn ${chosen===i?'selected':''} ${locked?(i===q.correct?'correct':chosen===i?'incorrect':''):''}" data-action="${isExam?'exam-answer':'quiz-answer'}" data-index="${i}" aria-pressed="${chosen===i}" ${locked?'disabled':''}><span class="option-letter">${letters[i]}</span><span>${esc(c)}</span></button>${locked?'':`<button class="strike-btn" data-action="strike-choice" data-index="${i}" aria-pressed="${struck.includes(i)}" aria-label="${struck.includes(i)?'Restore':'Eliminate'} choice ${letters[i]}" title="${struck.includes(i)?'Restore':'Eliminate'} this choice">${struck.includes(i)?'↺':'✕'}</button>`}</div>`).join('')}</div>${locked?'':'<p class="strike-hint">Tip: tap ✕ (or right-click a choice) to cross out answers you have ruled out. Keys 1–4 select.</p>'}${!isExam?quizAnswerMarkup(q,chosen):''}</article>`;
+      return `<article class="card question-card" aria-labelledby="questionStem"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><span class="tag" style="color:${DOMAINS[q.domain].color}">${esc(DOMAINS[q.domain].short)}</span> <span class="tag">${esc(q.difficulty)}</span></div>${isExam?`<button class="soft-btn" data-action="flag-question">${session.flags.includes(q.id)?'★ Flagged':'☆ Flag'}</button>`:''}</div><h2 id="questionStem">${esc(q.stem)}</h2><div class="check-options" role="group" aria-label="Answer choices">${q.choices.map((c,i)=>`<div class="option-row ${struck.includes(i)&&!locked?'struck':''}"><button class="option-btn ${chosen===i?'selected':''} ${locked?(i===q.correct?'correct':chosen===i?'incorrect':'wrong'):''}" data-action="${isExam?'exam-answer':'quiz-answer'}" data-index="${i}" aria-pressed="${chosen===i}" ${locked?'disabled':''}><span class="option-letter">${letters[i]}</span><span>${esc(c)}</span></button>${locked?'':`<button class="strike-btn" data-action="strike-choice" data-index="${i}" aria-pressed="${struck.includes(i)}" aria-label="${struck.includes(i)?'Restore':'Eliminate'} choice ${letters[i]}" title="${struck.includes(i)?'Restore':'Eliminate'} this choice">${struck.includes(i)?'↺':'✕'}</button>`}</div>`).join('')}</div>${locked?'':'<p class="strike-hint">Tip: tap ✕ (or right-click a choice) to cross out answers you have ruled out. Keys 1–4 select.</p>'}${!isExam?quizAnswerMarkup(q,chosen):''}</article>`;
     }
     function renderQuiz(){
       $('#topEyebrow').textContent=activeQuiz?.kind==='diagnostic'?'Diagnostic assessment':'Practice center';$('#topTitle').textContent='Practice decisions, then study every option.';
@@ -3988,7 +4007,7 @@
     function closeDialog(){$('#dialog').close();}
     function quickAnswer(btn){
       const q=presentQ(practiceQuestions.find(x=>x.id===btn.dataset.qid),String(btn.dataset.order||'').split(',').filter(Boolean).map(Number)),chosen=Number(btn.dataset.index),wrap=btn.closest('.check-card');
-      wrap.querySelectorAll('.option-btn').forEach((b,i)=>{b.disabled=true;b.classList.toggle('correct',i===q.correct);b.classList.toggle('incorrect',i===chosen&&i!==q.correct)});
+      wrap.querySelectorAll('.option-btn').forEach((b,i)=>{b.disabled=true;b.classList.toggle('correct',i===q.correct);b.classList.toggle('incorrect',i===chosen&&i!==q.correct);b.classList.toggle('wrong',i!==chosen&&i!==q.correct)});
       wrap.querySelector('#quickFeedback').innerHTML=qxExplainHTML(q,chosen,'lc-'+q.id);
     }
     function exportProgress(){
@@ -5195,6 +5214,7 @@
         if(answered){
           if(i===q.correct)cls+=' correct';
           else if(i===chosen)cls+=' incorrect';
+          else cls+=' wrong';
         }
         return `<button class="${cls}" data-action="drill-answer" data-index="${i}" ${answered?'disabled':''}><span class="option-letter">${letters[i]}</span><span>${esc(c)}</span></button>`;
       }).join('');
