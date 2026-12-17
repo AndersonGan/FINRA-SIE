@@ -3459,8 +3459,10 @@
       const k=q.choices.length,o=Array.isArray(order)&&order.length===k&&[...order].sort().every((v,i)=>v===i)?order:q.choices.map((_,i)=>i);
       return {...q,choices:o.map(i=>q.choices[i]),reasons:o.map(i=>q.reasons[i]),correct:o.indexOf(q.correct),order:o};
     }
-    function presentSet(qs,saved){
-      if(saved)return qs.map(q=>presentQ(q,saved[q.id]));
+    function presentSet(qs,saved,answers){
+      // Resuming: keep each saved layout. A draft saved before shuffling existed keeps the original order only
+      // for questions already answered (so the saved answer still points at the same choice); the rest are dealt fresh.
+      if(saved)return qs.map(q=>saved[q.id]||(answers&&answers[q.id]!==undefined)?presentQ(q,saved[q.id]):presentQ(q,dealOrder(q)));
       const out=new Array(qs.length),need=[0,0,0,0],free=[];
       shuffle([0,1,2,3]).forEach((k,i)=>need[k]=Math.floor(qs.length/4)+(i<qs.length%4?1:0));
       // Numeric ladders can only run up or down; point each toward the letter still most needed.
@@ -3471,6 +3473,8 @@
       return out;
     }
     const ordersOf=qs=>Object.fromEntries(qs.map(q=>[q.id,q.order]));
+    // Strike-outs are positions, so drop any for a question whose layout was just re-dealt.
+    const keptStruck=(d,qs)=>{const st=d.struck&&typeof d.struck==='object'?d.struck:{},o=d.orders||{},a=d.answers||{};return Object.fromEntries(Object.entries(st).filter(([id])=>o[id]||a[id]!==undefined));};
     const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
     const percent=(n,d)=>d?Math.round(n/d*100):0;
     const letters=['A','B','C','D'];
@@ -3481,8 +3485,8 @@
     function persistQuizDraft(){state.quizDraft=serializeQuiz();save();}
     function restoreQuizDraft(){
       const d=state.quizDraft;if(!d||!Array.isArray(d.questionIds))return null;
-      const questions=presentSet(d.questionIds.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean),d.orders||{});if(!questions.length)return null;
-      return {kind:d.kind||'quiz',domain:d.domain||'mixed',questions,index:clamp(Number(d.index)||0,0,questions.length-1),answers:d.answers&&typeof d.answers==='object'?{...d.answers}:{},remaining:Math.max(0,Number(d.remaining)||questions.length*60),timed:Boolean(d.timed),started:Number(d.started)||Date.now(),lessonId:d.lessonId||null,moduleId:d.moduleId||null,struck:d.struck&&typeof d.struck==='object'?d.struck:{}};
+      const questions=presentSet(d.questionIds.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean),d.orders||{},d.answers||{});if(!questions.length)return null;
+      return {kind:d.kind||'quiz',domain:d.domain||'mixed',questions,index:clamp(Number(d.index)||0,0,questions.length-1),answers:d.answers&&typeof d.answers==='object'?{...d.answers}:{},remaining:Math.max(0,Number(d.remaining)||questions.length*60),timed:Boolean(d.timed),started:Number(d.started)||Date.now(),lessonId:d.lessonId||null,moduleId:d.moduleId||null,struck:keptStruck(d)};
     }
     function creditTime(){const now=Date.now();state.timeSeconds+=Math.max(0,Math.round((now-sessionMark)/1000));sessionMark=now;}
     function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));updateChrome();}
@@ -3795,8 +3799,8 @@
     }
     function restoreExamDraft(){
       const d=state.examDraft;if(!d||d.bankVersion!==BANK_VERSION)return null;
-      const questions=presentSet(d.ids.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean),d.orders||{});if(questions.length!==d.ids.length)return null;
-      return {mockId:d.mockId,questions,index:d.index||0,answers:d.answers||{},flags:d.flags||[],struck:d.struck||{},remaining:d.remaining,started:d.started};
+      const questions=presentSet(d.ids.map(id=>practiceQuestions.find(q=>q.id===id)).filter(Boolean),d.orders||{},d.answers||{});if(questions.length!==d.ids.length)return null;
+      return {mockId:d.mockId,questions,index:d.index||0,answers:d.answers||{},flags:d.flags||[],struck:keptStruck(d),remaining:d.remaining,started:d.started};
     }
     function quizQuestionMarkup(session,isExam=false){
       const q=session.questions[session.index],chosen=session.answers[q.id],struck=struckFor(session,q),locked=!isExam&&chosen!==undefined;
